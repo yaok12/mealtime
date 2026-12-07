@@ -1,0 +1,2252 @@
+<!doctype html><html lang="zh"><head><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mealtime · NUS NTU Canteens</title>
+
+
+
+<style>
+/* Layout idea: a night departures hall for lunch. One signature split-flap board; everything around it stays quiet. */
+:root {
+  --bg: #0b0f15;
+  --surface: #11161e;
+  --panel: #11161e;
+  --surface-2: #171d27;
+  --flap: #1c2330;
+  --line: #242b37;
+  --grid: #1a2029;
+  --ink: #ece7dc;
+  --ink-2: #a4abb5;
+  --muted: #6e7682;
+  --accent: #ff7a59;
+  --accent-soft: rgba(255,122,89,.12);
+  --series: #5ed3c4;
+  --series-soft: rgba(94,211,196,.12);
+  --good: #4cc38a;
+  --warn: #e8b04a;
+  --crit: #f2635b;
+  --f-serif: "Instrument Serif", "Noto Serif SC", "Songti SC", serif;
+  --f-sans: "Manrope", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", system-ui, sans-serif;
+  --f-mono: "JetBrains Mono", "SFMono-Regular", Menlo, Consolas, monospace;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body {
+  background:
+    radial-gradient(1100px 520px at 78% -8%, rgba(94,211,196,.09), transparent 62%),
+    radial-gradient(800px 480px at -6% 4%, rgba(255,122,89,.07), transparent 60%),
+    var(--bg);
+  background-attachment: fixed;
+  color: var(--ink);
+  font-family: var(--f-sans);
+  font-size: 15px;
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+}
+h1, h2, h3 { margin: 0; text-wrap: balance; font-weight: 400; }
+button, input { font: inherit; color: inherit; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 4px; }
+.num, .mono { font-family: var(--f-mono); font-variant-numeric: tabular-nums; }
+.label { font-family: var(--f-mono); font-size: 11px; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); font-weight: 500; }
+
+/* Ticker */
+.tape { overflow: hidden; border-bottom: 1px solid var(--line); background: rgba(11,15,21,.85); }
+.tape-track { display: inline-flex; white-space: nowrap; animation: tape 48s linear infinite; padding: 8px 0; }
+.tape:hover .tape-track { animation-play-state: paused; }
+@keyframes tape { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+.tk { display: inline-flex; gap: 10px; align-items: baseline; padding: 0 26px; font-size: 12.5px; font-family: var(--f-mono); color: var(--ink-2); }
+.tk b { font-weight: 500; color: var(--ink); font-family: var(--f-sans); font-size: 13px; }
+.tk .up { color: var(--good); } .tk .down { color: var(--crit); } .tk .flat { color: var(--muted); }
+
+.wrap { max-width: 1280px; margin: 0 auto; padding: 0 28px 64px; }
+@media (max-width: 640px) { .wrap { padding: 0 16px 48px; } }
+section { margin-top: 24px; }
+#p-overview .hero { margin-top: 4px; }
+.sec-head { display: flex; flex-wrap: wrap; gap: 8px 18px; align-items: baseline; justify-content: space-between; margin-bottom: 16px; }
+.sec-head h2 { font-family: var(--f-serif); font-size: 30px; line-height: 1.1; letter-spacing: -.005em; }
+.sec-head h2 em { font-style: italic; color: var(--ink-2); }
+
+/* Masthead */
+.mast { display: flex; flex-wrap: wrap; gap: 14px 24px; align-items: center; justify-content: space-between; padding: 22px 0 0; }
+.brand { display: flex; align-items: baseline; gap: 12px; }
+.brand .mark { font-family: "Noto Serif SC", var(--f-serif); font-weight: 900; font-size: 22px; letter-spacing: .04em; }
+.brand .mark i { color: var(--accent); font-style: normal; }
+html[lang="en"] .brand .mark { font-family: var(--f-serif); font-weight: 400; font-style: italic; font-size: 26px; letter-spacing: 0; }
+.ctl-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 999px; padding: 3px; gap: 2px; background: rgba(17,22,30,.7); }
+.seg button { border: 0; background: transparent; border-radius: 999px; padding: 5px 13px; cursor: pointer; font-size: 13px; font-weight: 600; color: var(--ink-2); }
+.seg button[aria-pressed="true"] { background: var(--ink); color: var(--bg); }
+.seg button:hover:not([aria-pressed="true"]) { color: var(--ink); }
+
+.question { margin-top: 44px; }
+.question h1 { font-family: var(--f-serif); font-size: clamp(40px, 6vw, 76px); line-height: .98; letter-spacing: -.02em; }
+.question h1 em { font-style: italic; color: var(--accent); }
+.question p { margin: 14px 0 0; color: var(--ink-2); max-width: 60ch; font-size: 16px; }
+
+/* Hero: the answer + the live quote */
+.hero { display: grid; grid-template-columns: 1.08fr 1fr; gap: 28px; align-items: stretch; margin-top: 40px; }
+@media (max-width: 980px) { .hero { grid-template-columns: 1fr; } }
+.answer { display: grid; gap: 16px; align-content: start; padding-top: 6px; }
+.vq { font-family: var(--f-mono); font-size: 12px; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
+.vans { font-family: "Noto Serif SC", var(--f-serif); font-weight: 900; font-size: clamp(48px, 7vw, 92px); line-height: 1; letter-spacing: -.01em; }
+.vans::after { content: "."; color: var(--accent); }
+html[lang="en"] .vans { font-family: var(--f-serif); font-weight: 400; font-style: italic; letter-spacing: -.025em; }
+.vans.later::after { color: var(--series); }
+.vwhy { margin: 0; color: var(--ink-2); font-size: 16px; max-width: 54ch; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.chips .label { margin-right: 6px; }
+.chip-b { border: 1px solid var(--line); background: transparent; color: var(--ink-2); border-radius: 999px; padding: 4px 12px; font-size: 13px; font-weight: 600; cursor: pointer; }
+.chip-b:hover { color: var(--ink); border-color: var(--muted); }
+.chip-b[aria-pressed="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+.kpis { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+@media (max-width: 560px) { .kpis { grid-template-columns: 1fr; } .kpi + .kpi { border-left: 0 !important; border-top: 1px solid var(--line); } }
+.kpi { padding: 14px 16px 14px 0; display: grid; gap: 4px; }
+.kpi + .kpi { padding-left: 16px; border-left: 1px solid var(--line); }
+.kpi .lbl { font-size: 12px; color: var(--muted); }
+.kpi .v { font-family: var(--f-mono); font-weight: 700; font-size: 26px; letter-spacing: -.01em; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.kpi .v .arrow { color: var(--muted); font-weight: 500; margin: 0 6px; }
+.kpi .v small { font-size: 13px; font-weight: 500; color: var(--muted); }
+.d { font-size: 12px; font-weight: 600; font-family: var(--f-mono); }
+.d.up { color: var(--good); } .d.down { color: var(--crit); } .d.flat { color: var(--muted); }
+.best { margin: 0; color: var(--ink-2); font-size: 14px; }
+.best b { color: var(--ink); font-family: var(--f-mono); }
+.actions { display: flex; flex-wrap: wrap; gap: 10px; }
+.btn-primary { border: 0; background: var(--accent); color: #140c09; font-weight: 700; border-radius: 999px; padding: 9px 18px; cursor: pointer; font-size: 14px; }
+.btn-primary:hover { filter: brightness(1.08); }
+.btn-ghost { border: 1px solid var(--line); background: transparent; color: var(--ink); border-radius: 999px; padding: 8px 16px; cursor: pointer; font-size: 14px; font-weight: 600; }
+.btn-ghost:hover { border-color: var(--muted); }
+.btn-ghost:disabled { opacity: .35; cursor: default; }
+
+.quote { background: linear-gradient(180deg, rgba(23,29,39,.9), rgba(17,22,30,.9)); border: 1px solid var(--line); border-radius: 18px; padding: 20px 20px 16px; display: grid; gap: 10px; align-content: start; }
+.q-head { display: flex; justify-content: space-between; gap: 12px; align-items: flex-start; }
+.q-name { font-family: var(--f-serif); font-size: 28px; line-height: 1.05; }
+.q-sub { font-size: 12px; color: var(--muted); margin-top: 4px; max-width: 30ch; }
+.q-right { text-align: right; }
+.q-val { font-family: var(--f-mono); font-weight: 700; font-size: 40px; line-height: 1; letter-spacing: -.02em; transition: color .4s; }
+.q-val.up { color: var(--good); } .q-val.down { color: var(--crit); }
+.q-chg { font-family: var(--f-mono); font-size: 12.5px; font-weight: 500; margin-top: 6px; }
+.q-chg.up { color: var(--good); } .q-chg.down { color: var(--crit); } .q-chg.flat { color: var(--muted); }
+canvas#spark { display: block; width: 100%; height: 200px; }
+.q-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; border-top: 1px solid var(--line); padding-top: 12px; }
+.q-stats div { display: grid; gap: 2px; font-size: 11.5px; color: var(--muted); }
+.q-stats b { color: var(--ink); font-size: 15px; font-family: var(--f-mono); font-weight: 500; }
+
+/* The signature: split-flap departures board */
+.board { background: #0e131a; border: 1px solid var(--line); border-radius: 18px; padding: 8px 18px 10px; box-shadow: inset 0 1px 0 rgba(255,255,255,.03), 0 30px 80px rgba(0,0,0,.35); }
+.b-grid { display: grid; grid-template-columns: minmax(170px, 1.7fr) 5.4em 4.8em 5.4em minmax(7.6em, 1fr) 3.2em; gap: 14px; align-items: center; }
+.b-head { padding: 12px 8px 10px; }
+.b-head span { font-family: var(--f-mono); font-size: 10.5px; letter-spacing: .16em; text-transform: uppercase; color: var(--muted); }
+.b-list { list-style: none; margin: 0; padding: 0; }
+.b-list li { display: block; border-top: 1px solid var(--grid); position: relative; }
+.b-list li.on::before { content: ""; position: absolute; left: -18px; top: 10px; bottom: 10px; width: 3px; border-radius: 3px; background: var(--accent); }
+.b-row { border: 0; background: transparent; text-align: left; cursor: pointer; padding: 12px 8px; border-radius: 10px; width: 100%; }
+.b-row:hover { background: rgba(255,255,255,.025); }
+.b-name { display: flex; gap: 12px; align-items: center; min-width: 0; }
+.b-name .dot { width: 9px; height: 9px; border-radius: 999px; flex: none; box-shadow: 0 0 0 3px rgba(255,255,255,.03); }
+.b-name strong { font-weight: 700; font-size: 16px; display: block; line-height: 1.2; }
+.b-name small { display: block; font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.flaps { display: inline-flex; gap: 2px; font-family: var(--f-mono); font-weight: 700; font-size: 20px; line-height: 1; }
+.fl {
+  display: inline-grid; place-items: center; min-width: .86em; height: 1.5em; padding: 0 .06em; border-radius: 4px;
+  background: linear-gradient(180deg, #222a37 0%, #1b2230 49.5%, #0b0f15 49.5%, #0b0f15 52%, #171d28 52%, #141a24 100%);
+  color: var(--ink); box-shadow: inset 0 -1px 0 rgba(0,0,0,.5), 0 1px 0 rgba(255,255,255,.03);
+  transform-origin: 50% 50%;
+}
+.fl.cjk { min-width: 1.18em; font-family: var(--f-sans); font-weight: 800; font-size: .86em; height: 1.75em; }
+.fl.flip { animation: flapIn .46s cubic-bezier(.2,.75,.25,1) both; }
+@keyframes flapIn { 0% { transform: perspective(240px) rotateX(-88deg); filter: brightness(1.8); } 55% { transform: perspective(240px) rotateX(12deg); } 100% { transform: none; filter: none; } }
+.adv-now .fl { color: var(--good); } .adv-later .fl { color: var(--accent); } .adv-either .fl { color: var(--ink-2); } .adv-closed .fl { color: var(--muted); }
+.b-enter { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); border: 0; background: transparent; color: var(--muted); cursor: pointer; font-size: 19px; width: 2.2em; height: 2.2em; border-radius: 999px; }
+.b-enter:hover { color: var(--accent); background: var(--accent-soft); }
+@media (max-width: 760px) {
+  .b-grid { grid-template-columns: minmax(110px, 1.5fr) 4.6em minmax(5.4em, 1fr) 2.4em; gap: 10px; }
+  .b-grid > :nth-child(3), .b-grid > :nth-child(4) { display: none; }
+  .flaps { font-size: 17px; }
+}
+.board-foot { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 18px; padding: 10px 8px 2px; border-top: 1px solid var(--grid); font-size: 12px; color: var(--muted); }
+
+/* Flow */
+.stage { border: 1px solid var(--line); border-radius: 18px; overflow: hidden; background: radial-gradient(900px 420px at 50% 40%, rgba(94,211,196,.05), transparent 70%), #0d1218; }
+.flow-wrap { position: relative; }
+canvas#flow { display: block; width: 100%; }
+.transport { display: grid; grid-template-columns: auto auto 1fr auto; gap: 14px 18px; align-items: center; padding: 14px 18px 16px; border-top: 1px solid var(--line); }
+@media (max-width: 760px) { .transport { grid-template-columns: auto 1fr; } .timeline { grid-column: 1 / -1; } }
+.playbtn { display: inline-flex; align-items: center; gap: 8px; border: 0; background: var(--accent); color: #140c09; border-radius: 999px; padding: 8px 16px; cursor: pointer; font-size: 13.5px; font-weight: 700; }
+.playbtn svg { width: 11px; height: 11px; display: inline; }
+.timeline { position: relative; padding-bottom: 16px; }
+.timeline input[type=range] { -webkit-appearance: none; appearance: none; width: 100%; height: 22px; background: transparent; margin: 0; cursor: pointer; }
+.timeline input[type=range]::-webkit-slider-runnable-track { height: 4px; border-radius: 4px; background: linear-gradient(90deg, var(--line) 0 3.8%, rgba(94,211,196,.35) 3.8% 15.4%, var(--line) 15.4% 30.8%, rgba(255,122,89,.45) 30.8% 46.2%, var(--line) 46.2% 73%, rgba(94,211,196,.35) 73% 92.3%, var(--line) 92.3%); }
+.timeline input[type=range]::-moz-range-track { height: 4px; border-radius: 4px; background: var(--line); }
+.timeline input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 16px; height: 16px; border-radius: 999px; background: var(--ink); margin-top: -6px; box-shadow: 0 0 0 4px rgba(236,231,220,.12); }
+.timeline input[type=range]::-moz-range-thumb { width: 16px; height: 16px; border-radius: 999px; background: var(--ink); border: 0; }
+.phases { position: absolute; left: 0; right: 0; bottom: 0; height: 14px; font-family: var(--f-mono); font-size: 10.5px; color: var(--muted); letter-spacing: .06em; }
+.phases span { position: absolute; transform: translateX(-50%); white-space: nowrap; }
+.clock { display: flex; align-items: center; gap: 12px; justify-self: end; }
+.live { display: inline-flex; align-items: center; gap: 7px; font-family: var(--f-mono); font-size: 11px; letter-spacing: .12em; text-transform: uppercase; color: var(--ink-2); }
+.live i { width: 8px; height: 8px; border-radius: 999px; background: var(--crit); display: inline-block; box-shadow: 0 0 0 0 rgba(242,99,91,.6); animation: pulse 1.8s infinite; }
+.live.preview i { background: var(--muted); animation: none; }
+@keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(242,99,91,.55); } 70% { box-shadow: 0 0 0 9px rgba(242,99,91,0); } 100% { box-shadow: 0 0 0 0 rgba(242,99,91,0); } }
+.time { font-family: var(--f-mono); font-weight: 700; font-size: 24px; letter-spacing: -.01em; font-variant-numeric: tabular-nums; }
+.flow-note { padding: 0 18px 16px; margin: 0; font-size: 12px; color: var(--muted); }
+
+/* Analysis */
+.duo { display: grid; grid-template-columns: 1.25fr 1fr; gap: 20px; align-items: start; }
+@media (max-width: 1040px) { .duo { grid-template-columns: 1fr; } }
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: 18px; padding: 18px; display: grid; gap: 12px; }
+.panel h3 { font-family: var(--f-serif); font-size: 24px; line-height: 1.1; }
+svg { display: block; width: 100%; height: auto; overflow: visible; }
+.tick { fill: var(--muted); font-size: 10.5px; font-family: var(--f-mono); }
+.gridline { stroke: var(--grid); stroke-width: 1; }
+.baseline { stroke: var(--line); stroke-width: 1; }
+.curve { fill: none; stroke: var(--series); stroke-width: 2; stroke-linejoin: round; filter: drop-shadow(0 0 6px rgba(94,211,196,.35)); }
+.curve.fc { stroke-dasharray: 6 5; filter: none; opacity: .9; }
+.area { fill: url(#gArea); }
+.area-f { fill: var(--series-soft); opacity: .35; }
+.band { fill: var(--series); opacity: .1; }
+.bestband { fill: var(--good); opacity: .07; }
+.closedband { fill: #ffffff; opacity: .025; }
+.thresh { stroke: var(--good); stroke-width: 1.2; stroke-dasharray: 3 4; opacity: .8; }
+.mark-now { stroke: var(--ink); stroke-width: 1.2; }
+.mark-later { stroke: var(--accent); stroke-width: 1.2; stroke-dasharray: 4 3; }
+.mlabel { font-size: 10.5px; font-weight: 700; font-family: var(--f-mono); paint-order: stroke; stroke: var(--surface); stroke-width: 4px; }
+.cross { stroke: var(--muted); stroke-width: 1; }
+.ctrl { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; font-size: 13px; color: var(--ink-2); }
+.ctrl input[type=range] { accent-color: var(--good); width: 160px; }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 12px; color: var(--ink-2); align-items: center; }
+.legend i { display: inline-block; width: 16px; height: 3px; border-radius: 2px; vertical-align: middle; margin-right: 6px; }
+.stall-row { cursor: pointer; }
+.stall-row rect.hit { fill: transparent; }
+.stall-row:hover rect.hit, .stall-row.on rect.hit { fill: rgba(255,122,89,.08); }
+.stall-name { fill: var(--ink); font-size: 13px; font-family: var(--f-sans); font-weight: 500; }
+.stall-row.on .stall-name { font-weight: 800; }
+.stall-val { fill: var(--ink-2); font-size: 11.5px; font-family: var(--f-mono); }
+.db-line { stroke: var(--muted); stroke-width: 2; stroke-linecap: round; opacity: .7; }
+.db-now { fill: var(--bg); stroke: var(--ink); stroke-width: 2; }
+.db-later { fill: var(--accent); stroke: var(--surface); stroke-width: 2; }
+.hm-cell { cursor: pointer; stroke: var(--surface); stroke-width: 2; }
+.hm-cell:hover { stroke: var(--ink); }
+.hm-now { fill: none; stroke: var(--ink); stroke-width: 2; pointer-events: none; }
+.hm-row { fill: var(--ink); font-size: 12px; font-family: var(--f-sans); }
+.ramp { display: inline-block; width: 110px; height: 8px; border-radius: 3px; vertical-align: middle; }
+.hm-wrap { overflow-x: auto; }
+.feed { list-style: none; margin: 0; padding: 0; display: grid; gap: 0; font-size: 13px; max-height: 236px; overflow: auto; }
+.feed li { display: grid; grid-template-columns: 70px 1fr auto; gap: 10px; padding: 7px 0; border-bottom: 1px solid var(--grid); }
+.feed .t { color: var(--muted); font-family: var(--f-mono); font-size: 12px; }
+.feed .chg { font-weight: 600; font-family: var(--f-mono); font-size: 12px; }
+details summary { cursor: pointer; font-weight: 600; font-size: 14px; color: var(--ink-2); }
+table { border-collapse: collapse; width: 100%; font-size: 13px; margin-top: 8px; }
+th, td { text-align: left; padding: 7px 8px; border-bottom: 1px solid var(--grid); white-space: nowrap; }
+th { color: var(--muted); font-weight: 600; font-size: 12px; }
+td.n, th.n { text-align: right; font-family: var(--f-mono); }
+.tbl { overflow-x: auto; }
+.fine { font-size: 12px; color: var(--muted); margin: 0; }
+.pill { display: inline-flex; align-items: center; gap: 4px; font-size: 11.5px; font-weight: 700; padding: 1px 9px; border-radius: 999px; border: 1px solid currentColor; width: fit-content; letter-spacing: .02em; }
+.pill.ok { color: var(--good); } .pill.mid { color: var(--warn); } .pill.bad { color: var(--crit); } .pill.closed { color: var(--muted); }
+
+.colophon { margin-top: 64px; padding-top: 22px; border-top: 1px solid var(--line); display: grid; grid-template-columns: 1.2fr 1fr; gap: 24px; align-items: start; }
+@media (max-width: 860px) { .colophon { grid-template-columns: 1fr; } }
+.colophon h3 { font-family: var(--f-serif); font-size: 26px; }
+.colophon p { margin: 8px 0 0; color: var(--ink-2); max-width: 62ch; }
+
+.tip { position: fixed; pointer-events: none; z-index: 30; background: #1a202b; border: 1px solid var(--line); border-radius: 12px; padding: 9px 12px; font-size: 13px; box-shadow: 0 12px 36px rgba(0,0,0,.45); display: none; min-width: 160px; }
+.tip b { display: block; margin-bottom: 2px; }
+.tip .r { display: flex; justify-content: space-between; gap: 14px; }
+.tip .r span:first-child { color: var(--ink-2); }
+.tip .r span:last-child { font-family: var(--f-mono); }
+
+/* Drawer */
+.ovl { position: fixed; inset: 0; background: rgba(5,7,10,.72); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); z-index: 20; display: grid; place-items: center; padding: 12px; }
+.ovl[hidden] { display: none; }
+.drawer { background: var(--surface); color: var(--ink); width: min(1240px, 100%); height: 100%; border-radius: 20px; border: 1px solid var(--line); display: grid; grid-template-rows: auto auto 1fr; overflow: hidden; box-shadow: 0 30px 90px rgba(0,0,0,.6); animation: rise .35s cubic-bezier(.2,.8,.2,1); }
+@keyframes rise { from { opacity: 0; transform: translateY(14px) scale(.985); } to { opacity: 1; transform: none; } }
+.d-head { display: flex; gap: 10px 20px; align-items: flex-end; justify-content: space-between; padding: 20px 22px 12px; flex-wrap: wrap; }
+.d-head h2 { font-family: var(--f-serif); font-size: clamp(28px, 4vw, 44px); line-height: 1; margin-top: 6px; }
+.d-kpi { display: flex; gap: 16px; align-items: center; margin-left: auto; }
+.d-kpi .q-val { font-size: 30px; }
+.d-close { border: 1px solid var(--line); background: transparent; border-radius: 999px; padding: 0 16px; height: 40px; font-size: 14px; font-weight: 600; white-space: nowrap; cursor: pointer; line-height: 1; color: var(--ink-2); }
+.d-close:hover { color: var(--ink); border-color: var(--muted); }
+.tabs { display: flex; gap: 4px; padding: 0 18px; border-bottom: 1px solid var(--line); overflow-x: auto; }
+.tabs button { border: 0; background: none; padding: 11px 12px; font-weight: 700; font-size: 14px; color: var(--muted); border-bottom: 2px solid transparent; cursor: pointer; white-space: nowrap; }
+.tabs button[aria-selected="true"] { color: var(--ink); border-bottom-color: var(--accent); }
+.d-body { overflow: auto; padding: 18px 22px 26px; }
+.seat-sum { display: flex; flex-wrap: wrap; gap: 6px 22px; align-items: baseline; margin-bottom: 12px; font-size: 14px; color: var(--ink-2); }
+.seat-sum b { color: var(--ink); font-size: 17px; font-family: var(--f-mono); }
+svg.floor { width: 100%; height: auto; background: #0d1218; border-radius: 14px; border: 1px solid var(--line); }
+.seat { transition: fill .7s, stroke .7s; stroke-width: 1.6; }
+.seat.free { fill: rgba(94,211,196,.12); stroke: var(--series); }
+.seat.taken { fill: #2e3543; stroke: #2e3543; }
+.tbl-r { fill: #19202b; stroke: var(--line); stroke-width: 1.2; }
+.tbl-r.rec { stroke: var(--accent); stroke-width: 2.4; stroke-dasharray: 4 3; }
+.counter { fill: #1d2430; stroke: var(--line); }
+.counter-label { fill: var(--ink); font-size: 12px; font-weight: 700; font-family: var(--f-sans); }
+.qdot { fill: var(--accent); }
+.qmore { fill: var(--accent); font-size: 11px; font-weight: 700; font-family: var(--f-mono); }
+.zone { fill: var(--series); opacity: .045; }
+.zlabel { fill: var(--muted); font-size: 11px; font-weight: 500; letter-spacing: .14em; font-family: var(--f-mono); }
+.wall { fill: none; stroke: var(--line); stroke-width: 2; }
+.door { stroke: #0d1218; stroke-width: 6; }
+.rec-tag rect { fill: var(--accent); }
+.rec-tag text { fill: #140c09; font-size: 11px; font-weight: 700; font-family: var(--f-mono); }
+.floor-legend { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 12px; color: var(--ink-2); margin-top: 10px; align-items: center; }
+.floor-legend i { display: inline-block; width: 11px; height: 11px; border-radius: 3px; vertical-align: middle; margin-right: 6px; }
+.qgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 12px; }
+.qcard { border: 1px solid var(--line); background: #0f141b; border-radius: 14px; padding: 12px 14px; display: grid; gap: 4px; }
+.qcard .top { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.qcard .nm { font-weight: 700; }
+.qcard .big { font-family: var(--f-mono); font-weight: 700; font-size: 26px; }
+.qcard .meta { font-size: 12px; color: var(--ink-2); display: flex; flex-wrap: wrap; gap: 2px 12px; }
+.qcard svg { height: 54px; }
+.qline { fill: none; stroke: var(--accent); stroke-width: 2; }
+.qline.fc { stroke-dasharray: 5 4; opacity: .8; }
+.research { max-width: 80ch; display: grid; gap: 8px; }
+.research h3 { font-family: var(--f-serif); font-size: 24px; margin-top: 14px; }
+.research p, .research li { color: var(--ink-2); margin: 0; }
+.research ul { margin: 0; padding-left: 20px; display: grid; gap: 7px; }
+.research b { color: var(--ink); }
+.research td, .research th { white-space: normal; vertical-align: top; }
+.research a { color: var(--accent); }
+
+@keyframes flip { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+.vans.anim { animation: flip .5s cubic-bezier(.2,.8,.2,1); }
+@media (prefers-reduced-motion: reduce) {
+  .tape-track, .live i, .vans.anim, .fl.flip, .drawer { animation: none !important; }
+}
+
+/* ===== Monument Valley theme: pastel sky, thin geometric type, isometric island ===== */
+:root {
+  --bg: #f6e2d6; --surface: #fdf6f0; --panel: #fdf6f0; --surface-2: #f6e7de; --flap: #f3e2d8;
+  --line: #e6d0c6; --grid: #efdfd6; --ink: #3d2c46; --ink-2: #6f5a74; --muted: #a8939f;
+  --accent: #e2725b; --accent-soft: rgba(226,114,91,.14);
+  --series: #5b8fc4; --series-soft: rgba(91,143,196,.14);
+  --good: #4a9e8a; --warn: #e2a63e; --crit: #d8606a;
+  --f-display: "Futura", "Avenir Next", "Century Gothic", "Josefin Sans", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", system-ui, sans-serif;
+  --f-serif: var(--f-display); --f-sans: var(--f-display); --f-mono: var(--f-display);
+  color-scheme: light;
+}
+body {
+  background: linear-gradient(180deg, #fbe4d4 0%, #f4cfd2 48%, #d9cde8 100%) fixed;
+  color: var(--ink); letter-spacing: .01em;
+}
+.num, .mono, .kpi .v, .q-val, .time, .q-stats b, .best b { font-variant-numeric: tabular-nums lining-nums; }
+h1, h2, h3, .sec-head h2, .panel h3, .q-name, .d-head h2, .colophon h3, .research h3 { font-weight: 300; letter-spacing: .06em; }
+html[lang="en"] .panel h3, html[lang="en"] .q-name, html[lang="en"] .d-head h2 { text-transform: uppercase; }
+.brand .mark, html[lang="en"] .brand .mark { font-family: var(--f-display); font-style: normal; font-weight: 300; font-size: 24px; letter-spacing: .18em; text-transform: uppercase; }
+.label { font-family: var(--f-display); letter-spacing: .2em; color: var(--muted); }
+.seg { background: rgba(255,250,246,.6); border-color: rgba(255,255,255,.8); border-radius: 4px; box-shadow: 0 6px 18px rgba(120,80,110,.08); }
+.seg button { border-radius: 2px; font-weight: 500; letter-spacing: .06em; }
+.seg button[aria-pressed="true"] { background: var(--ink); color: #fdf6f0; }
+.stage { border: 0; border-radius: 6px; background: linear-gradient(180deg, #fde9db 0%, #f6d4d6 55%, #ddd1ea 100%); box-shadow: 0 30px 70px rgba(110,70,100,.16); }
+.transport { border-top: 1px solid rgba(255,255,255,.6); background: rgba(255,250,246,.45); }
+.flow-note { background: rgba(255,250,246,.45); color: var(--ink-2); padding-top: 2px; }
+.playbtn, .btn-primary { color: #fff; border-radius: 3px; letter-spacing: .08em; font-weight: 600; }
+.btn-ghost, .d-close { border-radius: 3px; border-color: var(--line); background: rgba(255,255,255,.5); }
+.timeline input[type=range]::-webkit-slider-runnable-track { background: linear-gradient(90deg, #e6d0c6 0 3.8%, rgba(91,143,196,.45) 3.8% 15.4%, #e6d0c6 15.4% 30.8%, rgba(226,114,91,.55) 30.8% 46.2%, #e6d0c6 46.2% 73%, rgba(91,143,196,.45) 73% 92.3%, #e6d0c6 92.3%); }
+.timeline input[type=range]::-webkit-slider-thumb { border-radius: 2px; transform: rotate(45deg); box-shadow: 0 0 0 4px rgba(61,44,70,.1); }
+.time { font-weight: 300; letter-spacing: .04em; }
+.ovl { background: rgba(90,64,100,.28); }
+.drawer { background: linear-gradient(180deg, #fdf3ec 0%, #f8e7e4 100%); border: 0; border-radius: 6px; box-shadow: 0 40px 100px rgba(80,50,80,.28); }
+.tabs { border-bottom-color: var(--line); }
+.tabs button { font-weight: 500; letter-spacing: .1em; }
+.panel, .quote { background: rgba(255,251,247,.78); border: 1px solid rgba(255,255,255,.85); border-radius: 6px; box-shadow: 0 18px 44px rgba(120,80,110,.1); }
+.vans, html[lang="en"] .vans { font-family: var(--f-display); font-style: normal; font-weight: 200; letter-spacing: .04em; font-size: clamp(42px, 6vw, 84px); }
+html[lang="en"] .vans { text-transform: uppercase; letter-spacing: .08em; }
+.vans::after { content: ""; display: inline-block; width: .22em; height: .22em; margin-left: .18em; background: var(--accent); transform: rotate(45deg) translateY(-.05em); }
+.vans.later::after { background: var(--series); }
+.kpi .v { font-weight: 300; }
+.q-val { font-weight: 300; }
+.chip-b { border-radius: 3px; background: rgba(255,255,255,.45); border-color: var(--line); font-weight: 500; }
+.chip-b[aria-pressed="true"] { color: #fdf6f0; }
+.curve { filter: none; }
+.closedband { fill: #3d2c46; opacity: .04; }
+.mlabel { stroke: #fdf6f0; }
+.tip { background: #fffaf6; border-color: var(--line); color: var(--ink); border-radius: 4px; box-shadow: 0 14px 36px rgba(90,60,90,.18); }
+svg.floor { background: #fbf1ea; border-radius: 6px; border-color: var(--line); }
+.seat.free { fill: rgba(91,143,196,.14); stroke: var(--series); }
+.seat.taken { fill: #d9c3cd; stroke: #d9c3cd; }
+.tbl-r { fill: #ffffff; stroke: var(--line); }
+.counter { fill: #f2dccf; stroke: #e6c9ba; }
+.door { stroke: #fbf1ea; }
+.wall { stroke: #e2c8bc; }
+.zone { fill: var(--series); opacity: .07; }
+.rec-tag text { fill: #fff; }
+.qcard { background: rgba(255,251,247,.8); border-color: rgba(255,255,255,.9); border-radius: 6px; }
+.pill { border-radius: 3px; }
+.live i { box-shadow: none; }
+
+
+/* Menu & order */
+.menu-wrap { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 18px; align-items: start; }
+@media (max-width: 900px) { .menu-wrap { grid-template-columns: 1fr; } }
+.menu-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); gap: 12px; }
+.mcard { background: rgba(255,251,247,.8); border: 1px solid rgba(255,255,255,.9); border-radius: 6px; padding: 12px 14px; box-shadow: 0 10px 26px rgba(120,80,110,.07); }
+.mcard .mh { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin-bottom: 6px; }
+.mcard .mh b { font-weight: 600; letter-spacing: .04em; }
+.mcard .mq { font-size: 12px; color: var(--ink-2); }
+.dish { display: grid; grid-template-columns: 1fr auto auto; gap: 10px; align-items: center; padding: 7px 0; border-top: 1px solid var(--grid); font-size: 14px; }
+.dish .pr { font-variant-numeric: tabular-nums; color: var(--ink-2); font-size: 13px; }
+.step { display: inline-flex; align-items: center; gap: 6px; }
+.step button { width: 26px; height: 26px; border-radius: 3px; border: 1px solid var(--line); background: #fff; cursor: pointer; font-size: 15px; line-height: 1; color: var(--ink); padding: 0; }
+.step button.add { background: var(--ink); color: #fdf6f0; border-color: var(--ink); }
+.step button:disabled { opacity: .3; cursor: default; }
+.step span { min-width: 14px; text-align: center; font-variant-numeric: tabular-nums; font-weight: 600; }
+.cart { position: sticky; top: 0; background: rgba(255,251,247,.92); border: 1px solid rgba(255,255,255,.95); border-radius: 6px; padding: 16px; box-shadow: 0 18px 44px rgba(120,80,110,.12); display: grid; gap: 10px; }
+.cart h4 { margin: 0; font-weight: 300; letter-spacing: .08em; font-size: 20px; }
+html[lang="en"] .cart h4 { text-transform: uppercase; }
+.cart ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; font-size: 13px; max-height: 170px; overflow: auto; }
+.cart li { display: flex; justify-content: space-between; gap: 10px; }
+.cart li small { color: var(--muted); display: block; font-size: 11.5px; }
+.cart .tot { display: flex; justify-content: space-between; border-top: 1px solid var(--line); padding-top: 8px; font-weight: 600; font-size: 16px; }
+.qrbox { background: #fff; border-radius: 6px; padding: 10px; display: grid; place-items: center; }
+.qrbox svg { width: 220px; height: 220px; }
+.cart .meta { font-size: 12px; color: var(--ink-2); display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.cart .opt { display: grid; gap: 6px; }
+.cart .opt > span { font-size: 11px; letter-spacing: .16em; text-transform: uppercase; color: var(--muted); }
+.cart select { font: inherit; font-size: 13px; color: var(--ink); background: #fff; border: 1px solid var(--line); border-radius: 3px; padding: 7px 8px; width: 100%; }
+.payseg { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.payseg button { border: 1px solid var(--line); background: #fff; border-radius: 3px; padding: 7px 6px; font-size: 13px; cursor: pointer; color: var(--ink-2); font-weight: 500; }
+.payseg button[aria-pressed="true"] { background: var(--ink); color: #fdf6f0; border-color: var(--ink); }
+.cart .hint { font-size: 12px; color: var(--ink-2); margin: 0; }
+.cart .empty { font-size: 13px; color: var(--muted); padding: 18px 4px; text-align: center; }
+
+/* ===== Phone prototype frame ===== */
+html, body { height: 100%; }
+body { overflow: hidden; }
+.stagebg { height: 100vh; display: flex; align-items: center; justify-content: center; gap: 72px; padding: 16px; }
+.pitch { max-width: 330px; color: var(--ink); }
+.pitch .k { font-size: 11px; letter-spacing: .24em; text-transform: uppercase; color: var(--muted); }
+.pitch h1 { font-weight: 200; font-size: 46px; letter-spacing: .12em; line-height: 1.05; margin: 12px 0 14px; }
+.pitch p { color: var(--ink-2); margin: 0 0 10px; font-size: 15px; }
+.pitch .demo { display: inline-block; margin-top: 8px; font-size: 12px; color: var(--accent); border: 1px solid currentColor; border-radius: 3px; padding: 3px 10px; }
+@media (max-width: 1000px) { .pitch { display: none; } }
+.device { position: relative; width: 414px; height: 868px; flex: none; border-radius: 64px; padding: 12px; background: linear-gradient(150deg, #5a4866, #2d2336 60%, #3d3048); box-shadow: inset 0 0 0 2px #7b6888, inset 0 0 0 5px #241c2b, 0 60px 120px rgba(80,50,90,.35), 0 20px 40px rgba(80,50,90,.2); transform-origin: center center; }
+.screen { position: relative; width: 390px; height: 844px; border-radius: 52px; overflow: hidden; background: linear-gradient(180deg, #fbe4d4 0%, #f4cfd2 48%, #d9cde8 100%); }
+.statusbar { position: absolute; top: 0; left: 0; right: 0; height: 52px; z-index: 70; display: flex; align-items: center; justify-content: space-between; padding: 6px 30px 0 40px; font-weight: 600; font-size: 15px; color: var(--ink); pointer-events: none; background: linear-gradient(180deg, rgba(251,232,220,.97) 60%, rgba(251,232,220,0)); font-variant-numeric: tabular-nums; }
+.island { position: absolute; left: 50%; top: 11px; width: 124px; height: 36px; border-radius: 20px; background: #120d16; transform: translateX(-50%); }
+.sb-icons { display: flex; gap: 6px; align-items: center; }
+.sb-icons svg { width: auto; height: 12px; display: inline; }
+.app { position: absolute; inset: 0; overflow-y: auto; overflow-x: hidden; padding: 52px 0 34px; scrollbar-width: none; }
+.app::-webkit-scrollbar, .d-body::-webkit-scrollbar, .flow-wrap::-webkit-scrollbar { display: none; }
+.homebar { position: absolute; bottom: 8px; left: 50%; transform: translateX(-50%); width: 134px; height: 5px; border-radius: 3px; background: rgba(61,44,70,.55); z-index: 90; pointer-events: none; }
+.hw { position: absolute; background: linear-gradient(90deg, #2d2336, #6a5777); border-radius: 3px; border: 0; padding: 0; }
+.hw-side { right: -5px; top: 220px; width: 6px; height: 100px; cursor: pointer; background: linear-gradient(90deg, #6a5777, #2d2336); transition: background .3s, box-shadow .3s; }
+.hw-act { left: -5px; top: 150px; width: 6px; height: 34px; } .hw-v1 { left: -5px; top: 210px; width: 6px; height: 62px; } .hw-v2 { left: -5px; top: 284px; width: 6px; height: 62px; }
+.hw-side.armed { background: var(--accent); box-shadow: 0 0 0 3px rgba(226,114,91,.25), 0 0 26px rgba(226,114,91,.9); animation: sidePulse 1.1s ease-in-out infinite; }
+@keyframes sidePulse { 50% { box-shadow: 0 0 0 6px rgba(226,114,91,.12), 0 0 34px rgba(226,114,91,1); } }
+.ovl { position: absolute; inset: 0; padding: 52px 0 0; place-items: stretch; z-index: 20; backdrop-filter: none; -webkit-backdrop-filter: none; background: transparent; }
+.drawer { width: 100%; height: 100%; border-radius: 0; box-shadow: none; }
+.tip { max-width: 240px; }
+@media (max-width: 520px) {
+  body { overflow: hidden; }
+  .stagebg { padding: 0; display: block; height: 100dvh; }
+  .device { width: 100vw; height: 100dvh; border-radius: 0; padding: 0; box-shadow: none; background: none; transform: none !important; }
+  .screen { width: 100%; height: 100%; border-radius: 0; }
+  .statusbar, .homebar, .hw, .ps-dbl { display: none !important; }
+  .app { padding-top: 0; } .ovl { padding-top: 0; }
+}
+
+/* ===== Phone layout of the app ===== */
+.wrap { padding: 0 14px 30px; }
+.mast { flex-direction: column; align-items: stretch; gap: 10px; padding-top: 10px; }
+.brand .label { display: none; }
+.brand .mark, html[lang="en"] .brand .mark { font-size: 20px; }
+.ctl-row { gap: 6px; flex-wrap: wrap; }
+.brand { justify-content: space-between; align-items: center; }
+.brand .seg { margin-left: auto; }
+.ctl-row::-webkit-scrollbar { display: none; }
+.ctl-row .seg { flex: none; }
+.seg button { white-space: nowrap; }
+.seg button { padding: 5px 10px; font-size: 12px; }
+section { margin-top: 14px; }
+.flow-wrap { overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; }
+canvas#flow { width: auto; max-width: none; }
+.transport { grid-template-columns: auto 1fr; gap: 10px 12px; padding: 12px; }
+.transport .timeline { grid-column: 1 / -1; }
+.transport .clock { grid-column: 1 / -1; justify-self: stretch; justify-content: space-between; }
+.time { font-size: 20px; }
+.flow-note { font-size: 11.5px; padding: 2px 12px 12px; }
+.d-head { position: relative; padding: 14px 16px 8px; align-items: flex-start; }
+.d-head > div:first-child { padding-right: 96px; }
+.d-head h2 { font-size: 28px; }
+.d-kpi { margin-left: 0; width: 100%; justify-content: space-between; gap: 10px; }
+.d-kpi .q-val { font-size: 22px; }
+.d-close { position: absolute; top: 12px; right: 12px; height: 34px; padding: 0 12px; font-size: 13px; }
+.tabs { padding: 0 6px; scrollbar-width: none; } .tabs::-webkit-scrollbar { display: none; }
+.tabs button { padding: 10px 9px; font-size: 13px; letter-spacing: .04em; }
+.d-body { padding: 14px 14px 40px; scrollbar-width: none; }
+.hero, #p-overview .hero { grid-template-columns: 1fr; gap: 16px; }
+.vans, html[lang="en"] .vans { font-size: 40px; }
+html[lang="en"] .vans { font-size: 32px; }
+.vwhy { font-size: 14.5px; }
+.kpis { grid-template-columns: 1fr; }
+.kpi, .kpi + .kpi { padding: 10px 0; border-left: 0; }
+.kpi + .kpi { border-top: 1px solid var(--line); }
+.kpi .v { font-size: 22px; }
+.quote { padding: 14px; } .q-name { font-size: 22px; } .q-val { font-size: 30px; }
+.q-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 10px; }
+.duo { grid-template-columns: 1fr; gap: 14px; }
+.panel h3 { font-size: 20px; }
+#p-seat { overflow-x: auto; }
+svg.floor { width: 640px; max-width: none; }
+.seat-sum { font-size: 13px; }
+.qgrid { grid-template-columns: 1fr; }
+.menu-wrap { grid-template-columns: 1fr; gap: 14px; }
+.menu-grid { grid-template-columns: 1fr; }
+.cart { position: static; }
+.cartbar { position: sticky; bottom: 8px; z-index: 5; margin-top: 12px; display: flex; justify-content: space-between; align-items: center; gap: 10px; background: var(--ink); color: #fdf6f0; border-radius: 6px; padding: 10px 10px 10px 16px; box-shadow: 0 12px 30px rgba(61,44,70,.35); font-size: 14px; }
+.cartbar[hidden] { display: none; }
+.cartbar { transition: opacity .2s, transform .2s; }
+.cartbar.away { opacity: 0; transform: translateY(12px); pointer-events: none; }
+.cartbar button { border: 0; background: var(--accent); color: #fff; border-radius: 3px; padding: 8px 14px; font-weight: 600; cursor: pointer; font-size: 13px; }
+
+/* ===== Payment ===== */
+.payseg button.on, .payseg button[aria-pressed="true"] { background: var(--ink); color: #fdf6f0; border-color: var(--ink); }
+.paybox { display: grid; gap: 10px; border-top: 1px solid var(--line); padding-top: 12px; }
+.paybox .fine { margin: 0; }
+.btn-apple { border: 0; background: #000; color: #fff; border-radius: 8px; height: 46px; font-size: 16px; font-weight: 600; cursor: pointer; letter-spacing: .01em; font-family: -apple-system, "SF Pro Text", "Helvetica Neue", var(--f-display); }
+.btn-pay { border: 0; background: var(--accent); color: #fff; border-radius: 4px; height: 44px; font-size: 15px; font-weight: 600; cursor: pointer; letter-spacing: .04em; }
+.btn-pay:disabled { opacity: .6; cursor: default; }
+.cardform { display: grid; gap: 8px; }
+.cardform label { display: grid; gap: 4px; font-size: 11px; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); }
+.cardform input { font: inherit; font-size: 15px; letter-spacing: .04em; text-transform: none; color: var(--ink); background: #fff; border: 1px solid var(--line); border-radius: 4px; padding: 9px 10px; width: 100%; font-variant-numeric: tabular-nums; }
+.cardform input:focus { outline: 2px solid var(--series); outline-offset: 0; border-color: transparent; }
+.cardform input.bad { border-color: var(--crit); background: #fff5f5; }
+.cardform .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.cardform .brandtag { font-size: 11px; color: var(--ink-2); letter-spacing: .1em; }
+.cardform .err { color: var(--crit); font-size: 12px; min-height: 1em; margin: 0; }
+.linkbtn { border: 0; background: none; color: var(--series); font-size: 12.5px; cursor: pointer; padding: 0; text-align: left; text-decoration: underline; }
+.cashbox { background: #fff; border-radius: 6px; padding: 14px; text-align: center; display: grid; gap: 4px; }
+.cashbox .big, .done .big { font-size: 34px; font-weight: 300; letter-spacing: .12em; color: var(--ink); }
+.done { display: grid; gap: 10px; text-align: center; padding: 6px 0; }
+.done .tick { width: 64px; height: 64px; margin: 4px auto 0; border-radius: 50%; background: var(--good); display: grid; place-items: center; animation: pop .45s cubic-bezier(.2,.8,.3,1.3); }
+.done .tick svg { width: 30px; height: 30px; }
+.done ul { text-align: left; }
+.done .kv { display: flex; justify-content: space-between; font-size: 13px; border-top: 1px solid var(--grid); padding-top: 6px; }
+@keyframes pop { from { transform: scale(.3); opacity: 0; } to { transform: none; opacity: 1; } }
+
+/* Apple Pay style sheet */
+.paysheet { position: absolute; inset: 0; z-index: 60; background: rgba(20,14,26,.38); display: flex; align-items: flex-end; animation: fadeIn .2s; }
+.paysheet[hidden] { display: none; }
+@keyframes fadeIn { from { opacity: 0; } }
+.ps-card { width: 100%; background: #f2f2f7; color: #111; border-radius: 16px 16px 0 0; padding: 16px 18px 40px; font-family: -apple-system, "SF Pro Text", "Helvetica Neue", "PingFang SC", sans-serif; animation: sheetUp .32s cubic-bezier(.2,.8,.2,1); letter-spacing: 0; }
+@keyframes sheetUp { from { transform: translateY(100%); } }
+.ps-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+.ps-logo { font-size: 20px; font-weight: 600; }
+.ps-top button { border: 0; background: none; color: #007aff; font-size: 16px; cursor: pointer; font-family: inherit; }
+.ps-row { display: flex; justify-content: space-between; gap: 12px; padding: 11px 0; border-top: 1px solid #d8d8de; font-size: 14px; }
+.ps-row span:first-child { color: #6e6e73; }
+.ps-row.total { font-size: 15px; }
+.ps-row.total b { font-size: 20px; }
+.ps-confirm { margin-top: 18px; display: grid; justify-items: center; gap: 10px; font-size: 15px; color: #111; user-select: none; cursor: default; }
+.ps-ico { width: 58px; height: 58px; border-radius: 50%; border: 3px solid #c7c7cc; display: grid; place-items: center; }
+.ps-ico.spin { border-color: #c7c7cc; border-top-color: #007aff; animation: spin .8s linear infinite; }
+.ps-ico.ok { border-color: #34c759; background: #34c759; }
+.ps-ico svg { width: 28px; height: 28px; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.ps-sub { font-size: 12px; color: #8e8e93; }
+.ps-dbl { white-space: pre-line; position: absolute; right: 10px; top: 168px; z-index: 65; background: #111; color: #fff; border-radius: 12px; padding: 8px 12px; font-size: 13px; font-weight: 600; line-height: 1.25; text-align: right; font-family: -apple-system, "SF Pro Text", "PingFang SC", sans-serif; animation: nudge 1.1s ease-in-out infinite; pointer-events: none; }
+.ps-dbl::after { content: ""; position: absolute; right: -6px; top: 50%; border: 6px solid transparent; border-left-color: #111; border-right: 0; transform: translateY(-50%); }
+@keyframes nudge { 50% { transform: translateX(-5px); } }
+
+.share-note{margin:0 0 13px!important;color:var(--accent)!important;font-size:13px!important} html[lang="zh"] .share-note [lang="en"],html[lang="en"] .share-note [lang="zh"]{display:none}</style>
+</head><body>
+<div class="stagebg">
+  <aside class="pitch">
+    <div class="k" id="pitch-k">Mobile prototype</div>
+    <h1 id="pitch-h">Mealtime.</h1>
+    <p id="pitch-p"></p>
+    <span class="demo" id="pitch-d"></span>
+  </aside>
+  <div class="device" id="device">
+    <span class="hw hw-act"></span><span class="hw hw-v1"></span><span class="hw hw-v2"></span>
+    <button type="button" class="hw hw-side" id="side-btn" aria-label="Side button"></button>
+    <div class="screen" id="screen">
+      <div class="statusbar"><span id="sb-time">15:17</span><span class="island"></span><span class="sb-icons" aria-hidden="true"><svg viewBox="0 0 18 12"><rect x="0" y="8" width="3" height="4" rx="1" fill="currentColor"/><rect x="5" y="5.5" width="3" height="6.5" rx="1" fill="currentColor"/><rect x="10" y="3" width="3" height="9" rx="1" fill="currentColor"/><rect x="15" y="0" width="3" height="12" rx="1" fill="currentColor"/></svg><svg viewBox="0 0 16 12"><path d="M8 11.5l2.4-2.9a3.6 3.6 0 0 0-4.8 0z M8 2.2c2.5 0 4.8 1 6.5 2.6l1.3-1.5A11.2 11.2 0 0 0 8 0 11.2 11.2 0 0 0 .2 3.3l1.3 1.5A9.3 9.3 0 0 1 8 2.2z M8 5.8c1.6 0 3.1.6 4.2 1.6l1.3-1.5A8.4 8.4 0 0 0 8 3.9a8.4 8.4 0 0 0-5.5 2l1.3 1.5A6.4 6.4 0 0 1 8 5.8z" fill="currentColor"/></svg><svg viewBox="0 0 27 12"><rect x=".5" y=".5" width="22" height="11" rx="3" fill="none" stroke="currentColor" opacity=".45"/><rect x="2" y="2" width="16" height="8" rx="1.6" fill="currentColor"/><rect x="24" y="4" width="2" height="4" rx="1" fill="currentColor" opacity=".45"/></svg></span></div>
+      <div class="app" id="app">
+<div class="wrap">
+  <header class="mast">
+    <div class="brand"><span class="mark" id="brand-mark">Mealtime<i>.</i></span><span class="label" data-t="kicker">NUS · NTU canteens · interactive data visualisation</span><div class="seg" role="group" aria-label="Language"><button type="button" id="l-zh" aria-pressed="false">中文</button><button type="button" id="l-en" aria-pressed="true">EN</button></div></div>
+    <div class="ctl-row">
+      <div class="seg" role="group" id="seg-school" aria-label="Campus"><button type="button" aria-pressed="true">NUS</button><button type="button" aria-pressed="false">NTU</button></div>
+      <div class="seg" role="group" id="seg-day" aria-label="Day type"><button type="button" aria-pressed="true">Class day</button><button type="button" aria-pressed="false">Exam week</button><button type="button" aria-pressed="false">Weekend</button></div>
+    </div>
+  </header>
+  <section>
+    <div class="stage">
+      <div class="flow-wrap"><canvas id="flow" role="img" aria-label="Animated flow of students from lecture blocks and halls into canteens" width="1222" height="460" style="height: 460px;"></canvas></div>
+      <div class="transport">
+        <button class="playbtn" type="button" id="play"><svg viewBox="0 0 12 12"><path d="M2 1l9 5-9 5z" fill="currentColor"></path></svg>Play the day</button>
+        <div class="seg" role="group" id="seg-speed" aria-label="Playback speed"><button type="button" aria-pressed="false">1×</button><button type="button" aria-pressed="true">2×</button><button type="button" aria-pressed="false">4×</button></div>
+        <div class="timeline">
+          <input type="range" id="scrub" min="450" max="1230" step="5" aria-label="Preview time">
+          <div class="phases"><span id="ph-bf" style="left:7.7%">Breakfast</span><span id="ph-lunch" style="left:38.5%">Lunch rush</span><span id="ph-dinner" style="left:84.6%">Dinner</span></div>
+        </div>
+        <div class="clock">
+          <span class="live" id="live"><i></i><span id="live-txt">Live</span></span>
+          <span class="time" id="time">15:02:22</span>
+          <button class="btn-ghost" type="button" id="golive" data-t="backLive" disabled="">Back to live</button>
+        </div>
+      </div>
+      <p class="flow-note" data-t="flowNote">Schematic layout, not to scale. Each light is a stream of people: blue flows into a canteen, orange leaves. The water level is the share of seats taken; the number is free seats. Tap a canteen to switch.</p>
+    </div>
+  </section>
+</div>
+
+      </div>
+<div class="ovl" id="ovl" hidden="">
+  <div class="drawer" role="dialog" aria-modal="true" aria-labelledby="d-title">
+    <header class="d-head">
+      <div>
+        <div class="label" id="d-where"></div>
+        <h2 id="d-title"></h2>
+      </div>
+      <div class="d-kpi">
+        <span class="live" id="d-live"><i></i><span id="d-live-txt"></span></span>
+        <div style="text-align:right"><div class="q-val" id="d-free"></div><div id="d-status" style="margin-top:6px"></div></div>
+        <button class="d-close" type="button" id="d-close" aria-label="Close">← Back</button>
+      </div>
+    </header>
+    <div class="tabs" role="tablist" id="d-tabs">
+      <button type="button" role="tab" data-tab="overview" id="tab-overview"></button>
+      <button type="button" role="tab" data-tab="seat" id="tab-seat"></button>
+      <button type="button" role="tab" data-tab="menu" id="tab-menu"></button>
+      <button type="button" role="tab" data-tab="queue" id="tab-queue"></button>
+      <button type="button" role="tab" data-tab="research" id="tab-research"></button>
+    </div>
+    <div class="d-body">
+      <section id="p-overview" role="tabpanel" style="margin:0">
+  <div class="hero" aria-live="polite">
+    <div class="answer">
+      <div class="vq" id="vq">Frontier · craving chicken rice</div>
+      <div class="vans" id="vans">Now is fine</div>
+      <p class="vwhy" id="vwhy">Under 3 minutes apart: seats 95% → 93%, queue 1 → 1 min.</p>
+      <div class="chips" id="stall-chips"><span class="label">Craving</span><button type="button" class="chip-b" aria-pressed="true">Chicken rice</button><button type="button" class="chip-b" aria-pressed="false">Mala xiang guo</button><button type="button" class="chip-b" aria-pressed="false">Mixed rice</button><button type="button" class="chip-b" aria-pressed="false">Korean</button><button type="button" class="chip-b" aria-pressed="false">Western</button><button type="button" class="chip-b" aria-pressed="false">Yong tau foo</button><button type="button" class="chip-b" aria-pressed="false">Drinks</button></div>
+      <div class="kpis">
+        <div class="kpi"><span class="lbl" data-t="tSeats">Free seats now → in 15 min</span><span class="v" id="t-seat">95%<span class="arrow">→</span>93%</span><span class="d down" id="t-seat-d">−2 pts</span></div>
+        <div class="kpi"><span class="lbl" id="t-queue-l">Chicken rice queue (min)</span><span class="v" id="t-queue">1<span class="arrow">→</span>1</span><span class="d flat" id="t-queue-d">About the same</span></div>
+        <div class="kpi"><span class="lbl" data-t="tTotal">Queue + seat hunt</span><span class="v" id="t-total">1<span class="arrow">→</span>1 <span style="font-size:14px;font-weight:500;color:var(--muted)">min</span></span><span class="d flat" id="t-total-d">About the same</span></div>
+      </div>
+      <p class="best" id="best">Best time in the next two hours: <b>15:05</b>, about 1 min queue, 98% seats free.</p>
+      <div class="actions"><button class="btn-ghost" type="button" id="v-menu"></button><button class="btn-primary" type="button" id="v-enter">Enter Frontier ›</button></div>
+    </div>
+    <div class="quote">
+      <div class="q-head">
+        <div>
+          <div class="label" data-t="quoteKicker">Quote</div>
+          <div class="q-name" id="q-name">Frontier</div>
+          <div class="q-sub" data-t="quoteSub">Free seats · past 30 min (solid) and next 15 min forecast (dashed)</div>
+        </div>
+        <div class="q-right">
+          <div class="q-val num " id="q-val">95.5%</div>
+          <div class="q-chg num flat" id="q-chg">▼ -0.1 vs 15 min ago</div>
+        </div>
+      </div>
+      <canvas id="spark" role="img" aria-label="Free seats for the selected canteen: past 30 minutes and 15-minute forecast" width="533" height="190"></canvas>
+      <div class="q-stats">
+        <div><span data-t="qHigh">30-min high</span><b id="q-hi">97.8%</b></div>
+        <div><span data-t="qLow">30-min low</span><b id="q-lo">93.3%</b></div>
+        <div><span data-t="qIn">Arriving</span><b id="q-in">2 people/min</b></div>
+        <div><span data-t="qOut">Leaving</span><b id="q-out">1 people/min</b></div>
+      </div>
+    </div>
+  </div>
+<div style="margin-top:28px">
+    <div class="duo">
+      <div class="panel">
+        <h3 id="curve-title">Frontier · free seats through the day</h3>
+        <div class="ctrl">
+          <label for="target" data-t="target">Lowest free-seat share I accept</label>
+          <input type="range" id="target" min="10" max="70" step="5">
+          <output id="target-out" class="num" for="target">30%</output>
+        </div>
+        <svg id="curve" viewBox="0 0 560 250" role="img" aria-label="Seat availability through the day"><defs><linearGradient id="gArea" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5ed3c4" stop-opacity="0.3"></stop><stop offset="1" stop-color="#5ed3c4" stop-opacity="0"></stop></linearGradient></defs><line class="baseline" x1="36" x2="548" y1="224" y2="224"></line><text class="tick" x="30" y="228" text-anchor="end">0%</text><line class="gridline" x1="36" x2="548" y1="171.5" y2="171.5"></line><text class="tick" x="30" y="175.5" text-anchor="end">25%</text><line class="gridline" x1="36" x2="548" y1="119" y2="119"></line><text class="tick" x="30" y="123" text-anchor="end">50%</text><line class="gridline" x1="36" x2="548" y1="66.5" y2="66.5"></line><text class="tick" x="30" y="70.5" text-anchor="end">75%</text><line class="gridline" x1="36" x2="548" y1="14" y2="14"></line><text class="tick" x="30" y="18" text-anchor="end">100%</text><text class="tick" x="72.57142857142857" y="242" text-anchor="middle">08:00</text><text class="tick" x="145.71428571428572" y="242" text-anchor="middle">10:00</text><text class="tick" x="218.85714285714286" y="242" text-anchor="middle">12:00</text><text class="tick" x="292" y="242" text-anchor="middle">14:00</text><text class="tick" x="365.14285714285717" y="242" text-anchor="middle">16:00</text><text class="tick" x="438.2857142857143" y="242" text-anchor="middle">18:00</text><text class="tick" x="511.42857142857144" y="242" text-anchor="middle">20:00</text><rect class="closedband" x="36" y="14" width="18.285714285714285" height="210"></rect><rect class="closedband" x="529.7142857142858" y="14" width="18.28571428571422" height="210"></rect><rect class="bestband" x="54.285714285714285" y="14" width="155.42857142857144" height="210"></rect><rect class="bestband" x="249.33333333333334" y="14" width="280.3809523809524" height="210"></rect><path class="band" d="M330.0,19.3L331.6,18.2L334.7,17.9L337.7,19.3L340.8,21.3L343.8,22.7L346.9,22.8L349.9,21.1L353.0,18.2L356.0,14.9L359.0,14.0L362.1,14.0L365.1,14.0L368.2,14.0L371.2,14.0L374.3,14.0L377.3,14.0L380.4,14.0L383.4,14.0L386.5,14.0L389.5,14.0L392.6,14.0L395.6,14.0L398.7,14.0L401.7,14.0L404.8,14.0L407.8,14.0L410.9,14.0L413.9,15.6L417.0,19.4L420.0,24.4L423.0,30.0L426.1,35.3L429.1,39.4L432.2,41.9L435.2,42.8L438.3,43.1L441.3,43.6L444.4,45.1L447.4,47.8L450.5,51.2L453.5,54.4L456.6,56.5L459.6,56.8L462.7,55.4L465.7,52.8L468.8,50.1L471.8,47.8L474.9,46.4L477.9,45.4L481.0,44.0L484.0,41.5L487.0,37.2L490.1,31.1L493.1,24.1L496.2,17.2L499.2,14.0L502.3,14.0L505.3,14.0L508.4,14.0L511.4,14.0L514.5,14.0L517.5,14.0L520.6,14.0L523.6,14.0L526.7,14.0L529.7,14.0L529.7,55.4L526.7,54.4L523.6,55.2L520.6,57.4L517.5,60.2L514.5,62.9L511.4,64.8L508.4,66.3L505.3,67.8L502.3,70.3L499.2,74.4L496.2,80.2L493.1,87.1L490.1,94.1L487.0,100.2L484.0,104.5L481.0,107.0L477.9,108.4L474.9,109.4L471.8,110.8L468.8,113.1L465.7,115.8L462.7,118.4L459.6,119.8L456.6,119.5L453.5,117.4L450.5,114.2L447.4,110.8L444.4,108.1L441.3,106.6L438.3,106.1L435.2,105.8L432.2,104.9L429.1,102.4L426.1,98.3L423.0,93.0L420.0,87.4L417.0,82.4L413.9,78.6L410.9,76.1L407.8,74.2L404.8,72.1L401.7,69.2L398.7,65.2L395.6,60.4L392.6,54.9L389.5,50.6L386.5,48.3L383.4,48.0L380.4,49.0L377.3,50.3L374.3,51.0L371.2,50.5L368.2,48.9L365.1,46.9L362.1,45.2L359.0,44.5L356.0,44.8L353.0,45.6L349.9,46.0L346.9,45.1L343.8,42.5L340.8,38.6L337.7,34.0L334.7,30.1L331.6,27.9L330.0,27.7Z"></path><path class="area-f" d="M330.0,23.5L331.6,23.1L334.7,24.0L337.7,26.7L340.8,29.9L343.8,32.6L346.9,33.9L349.9,33.6L353.0,31.9L356.0,29.9L359.0,28.3L362.1,27.8L365.1,28.2L368.2,29.0L371.2,29.3L374.3,28.5L377.3,26.5L380.4,23.9L383.4,21.7L386.5,20.8L389.5,21.8L392.6,24.8L395.6,29.1L398.7,33.7L401.7,37.7L404.8,40.6L407.8,42.7L410.9,44.6L413.9,47.1L417.0,50.9L420.0,55.9L423.0,61.5L426.1,66.8L429.1,70.9L432.2,73.4L435.2,74.3L438.3,74.6L441.3,75.1L444.4,76.6L447.4,79.3L450.5,82.7L453.5,85.9L456.6,88.0L459.6,88.3L462.7,86.9L465.7,84.3L468.8,81.6L471.8,79.3L474.9,77.9L477.9,76.9L481.0,75.5L484.0,73.0L487.0,68.7L490.1,62.6L493.1,55.6L496.2,48.7L499.2,42.9L502.3,38.8L505.3,36.3L508.4,34.8L511.4,33.3L514.5,31.4L517.5,28.7L520.6,25.9L523.6,23.7L526.7,22.9L529.7,23.9L529.7142857142858,224L330.01396825396824,224Z"></path><path class="curve fc" d="M330.0,23.5L331.6,23.1L334.7,24.0L337.7,26.7L340.8,29.9L343.8,32.6L346.9,33.9L349.9,33.6L353.0,31.9L356.0,29.9L359.0,28.3L362.1,27.8L365.1,28.2L368.2,29.0L371.2,29.3L374.3,28.5L377.3,26.5L380.4,23.9L383.4,21.7L386.5,20.8L389.5,21.8L392.6,24.8L395.6,29.1L398.7,33.7L401.7,37.7L404.8,40.6L407.8,42.7L410.9,44.6L413.9,47.1L417.0,50.9L420.0,55.9L423.0,61.5L426.1,66.8L429.1,70.9L432.2,73.4L435.2,74.3L438.3,74.6L441.3,75.1L444.4,76.6L447.4,79.3L450.5,82.7L453.5,85.9L456.6,88.0L459.6,88.3L462.7,86.9L465.7,84.3L468.8,81.6L471.8,79.3L474.9,77.9L477.9,76.9L481.0,75.5L484.0,73.0L487.0,68.7L490.1,62.6L493.1,55.6L496.2,48.7L499.2,42.9L502.3,38.8L505.3,36.3L508.4,34.8L511.4,33.3L514.5,31.4L517.5,28.7L520.6,25.9L523.6,23.7L526.7,22.9L529.7,23.9"></path><path class="area" d="M54.3,25.3L57.3,32.3L60.4,33.4L63.4,38.0L66.5,46.9L69.5,51.9L72.6,59.2L75.6,64.2L78.7,69.5L81.7,73.0L84.8,74.9L87.8,81.9L90.9,84.4L93.9,86.4L97.0,84.4L100.0,78.8L103.0,73.8L106.1,65.5L109.1,57.9L112.2,47.8L115.2,46.4L118.3,41.4L121.3,39.0L124.4,31.6L127.4,31.9L130.5,27.7L133.5,24.9L136.6,21.3L139.6,28.4L142.7,37.5L145.7,40.4L148.8,51.4L151.8,49.1L154.9,38.6L157.9,37.5L161.0,33.5L164.0,33.2L167.0,36.1L170.1,37.5L173.1,43.5L176.2,48.8L179.2,53.0L182.3,63.3L185.3,72.0L188.4,74.7L191.4,83.3L194.5,89.1L197.5,106.0L200.6,124.6L203.6,142.1L206.7,156.1L209.7,171.1L212.8,191.8L215.8,203.6L218.9,219.1L221.9,215.1L225.0,219.0L228.0,216.7L231.0,218.2L234.1,214.4L237.1,208.9L240.2,198.8L243.2,179.0L246.3,166.7L249.3,149.1L252.4,138.4L255.4,129.8L258.5,122.4L261.5,103.5L264.6,91.7L267.6,72.9L270.7,60.2L273.7,52.8L276.8,44.9L279.8,46.3L282.9,42.4L285.9,42.6L289.0,50.1L292.0,50.0L295.0,52.8L298.1,44.9L301.1,31.3L304.2,28.0L307.2,25.1L310.3,21.0L313.3,23.0L316.4,24.2L319.4,22.4L322.5,20.8L325.5,19.1L328.6,22.9L330.0,23.5L330.01396825396824,224L54.285714285714285,224Z"></path><path class="curve" d="M54.3,25.3L57.3,32.3L60.4,33.4L63.4,38.0L66.5,46.9L69.5,51.9L72.6,59.2L75.6,64.2L78.7,69.5L81.7,73.0L84.8,74.9L87.8,81.9L90.9,84.4L93.9,86.4L97.0,84.4L100.0,78.8L103.0,73.8L106.1,65.5L109.1,57.9L112.2,47.8L115.2,46.4L118.3,41.4L121.3,39.0L124.4,31.6L127.4,31.9L130.5,27.7L133.5,24.9L136.6,21.3L139.6,28.4L142.7,37.5L145.7,40.4L148.8,51.4L151.8,49.1L154.9,38.6L157.9,37.5L161.0,33.5L164.0,33.2L167.0,36.1L170.1,37.5L173.1,43.5L176.2,48.8L179.2,53.0L182.3,63.3L185.3,72.0L188.4,74.7L191.4,83.3L194.5,89.1L197.5,106.0L200.6,124.6L203.6,142.1L206.7,156.1L209.7,171.1L212.8,191.8L215.8,203.6L218.9,219.1L221.9,215.1L225.0,219.0L228.0,216.7L231.0,218.2L234.1,214.4L237.1,208.9L240.2,198.8L243.2,179.0L246.3,166.7L249.3,149.1L252.4,138.4L255.4,129.8L258.5,122.4L261.5,103.5L264.6,91.7L267.6,72.9L270.7,60.2L273.7,52.8L276.8,44.9L279.8,46.3L282.9,42.4L285.9,42.6L289.0,50.1L292.0,50.0L295.0,52.8L298.1,44.9L301.1,31.3L304.2,28.0L307.2,25.1L310.3,21.0L313.3,23.0L316.4,24.2L319.4,22.4L322.5,20.8L325.5,19.1L328.6,22.9L330.0,23.5"></path><line class="thresh" x1="36" x2="548" y1="161" y2="161"></line><line class="mark-now" x1="330.01396825396824" x2="330.01396825396824" y1="14" y2="224"></line><circle cx="330.01396825396824" cy="23.48311115968942" r="5" fill="var(--ink)" stroke="var(--panel)" stroke-width="2"></circle><text class="mlabel" x="326.01396825396824" y="24" text-anchor="end" fill="var(--ink)">Now</text><line class="mark-later" x1="339.1568253968254" x2="339.1568253968254" y1="14" y2="224"></line><circle cx="339.1568253968254" cy="28.201892250882477" r="5" fill="var(--accent)" stroke="var(--panel)" stroke-width="2"></circle><text class="mlabel" x="343.1568253968254" y="24" fill="var(--accent)">+15</text><line class="cross" x1="0" x2="0" y1="14" y2="224" visibility="hidden"></line><rect x="36" y="14" width="512" height="210" fill="transparent"></rect></svg>
+        <div class="legend">
+          <span><i style="background:var(--series)"></i><span data-t="lgActual">Actual</span></span>
+          <span><i style="background:repeating-linear-gradient(90deg,var(--series) 0 5px,transparent 5px 9px)"></i><span data-t="lgForecast">Forecast</span></span>
+          <span><i style="background:var(--series);opacity:.3;height:10px"></i><span data-t="lgBand">Forecast range</span></span>
+          <span><i style="background:var(--ink)"></i><span data-t="lgNow">Now</span></span>
+          <span><i style="background:var(--accent)"></i><span data-t="lgLater">In 15 min</span></span>
+          <span><i style="background:var(--good);opacity:.4;height:10px"></i><span data-t="lgBest">Above your bar</span></span>
+        </div>
+      </div>
+      <div class="panel">
+        <h3 data-t="stallsTitle">Queue at each stall</h3>
+        <svg id="stalls" viewBox="0 0 440 274" role="img" aria-label="Queue minutes per stall, now and in 15 minutes"><line class="baseline" x1="116" x2="116" y1="6" y2="248"></line><text class="tick" x="116" y="266" text-anchor="middle">0</text><line class="gridline" x1="245" x2="245" y1="6" y2="248"></line><text class="tick" x="245" y="266" text-anchor="middle">5</text><line class="gridline" x1="374" x2="374" y1="6" y2="248"></line><text class="tick" x="374" y="266" text-anchor="middle">10 min</text><g class="stall-row on" tabindex="0" role="button" aria-label="Chicken rice"><rect class="hit" x="0" y="12" width="440" height="30" rx="6"></rect><text class="stall-name" x="6" y="31">Chicken rice</text><line class="db-line" x1="141.8" x2="141.8" y1="27" y2="27"></line><circle class="db-now" cx="141.8" cy="27" r="5"></circle><circle class="db-later" cx="141.8" cy="27" r="5"></circle><text class="stall-val" x="436" y="31" text-anchor="end">1 → 1</text></g><g class="stall-row" tabindex="0" role="button" aria-label="Mala xiang guo"><rect class="hit" x="0" y="46" width="440" height="30" rx="6"></rect><text class="stall-name" x="6" y="65">Mala xiang guo</text><line class="db-line" x1="141.8" x2="141.8" y1="61" y2="61"></line><circle class="db-now" cx="141.8" cy="61" r="5"></circle><circle class="db-later" cx="141.8" cy="61" r="5"></circle><text class="stall-val" x="436" y="65" text-anchor="end">1 → 1</text></g><g class="stall-row" tabindex="0" role="button" aria-label="Mixed rice"><rect class="hit" x="0" y="80" width="440" height="30" rx="6"></rect><text class="stall-name" x="6" y="99">Mixed rice</text><line class="db-line" x1="141.8" x2="141.8" y1="95" y2="95"></line><circle class="db-now" cx="141.8" cy="95" r="5"></circle><circle class="db-later" cx="141.8" cy="95" r="5"></circle><text class="stall-val" x="436" y="99" text-anchor="end">1 → 1</text></g><g class="stall-row" tabindex="0" role="button" aria-label="Korean"><rect class="hit" x="0" y="114" width="440" height="30" rx="6"></rect><text class="stall-name" x="6" y="133">Korean</text><line class="db-line" x1="141.8" x2="141.8" y1="129" y2="129"></line><circle class="db-now" cx="141.8" cy="129" r="5"></circle><circle class="db-later" cx="141.8" cy="129" r="5"></circle><text class="stall-val" x="436" y="133" text-anchor="end">1 → 1</text></g><g class="stall-row" tabindex="0" role="button" aria-label="Western"><rect class="hit" x="0" y="148" width="440" height="30" rx="6"></rect><text class="stall-name" x="6" y="167">Western</text><line class="db-line" x1="141.8" x2="141.8" y1="163" y2="163"></line><circle class="db-now" cx="141.8" cy="163" r="5"></circle><circle class="db-later" cx="141.8" cy="163" r="5"></circle><text class="stall-val" x="436" y="167" text-anchor="end">1 → 1</text></g><g class="stall-row" tabindex="0" role="button" aria-label="Yong tau foo"><rect class="hit" x="0" y="182" width="440" height="30" rx="6"></rect><text class="stall-name" x="6" y="201">Yong tau foo</text><line class="db-line" x1="141.8" x2="141.8" y1="197" y2="197"></line><circle class="db-now" cx="141.8" cy="197" r="5"></circle><circle class="db-later" cx="141.8" cy="197" r="5"></circle><text class="stall-val" x="436" y="201" text-anchor="end">1 → 1</text></g><g class="stall-row" tabindex="0" role="button" aria-label="Drinks"><rect class="hit" x="0" y="216" width="440" height="30" rx="6"></rect><text class="stall-name" x="6" y="235">Drinks</text><line class="db-line" x1="141.8" x2="141.8" y1="231" y2="231"></line><circle class="db-now" cx="141.8" cy="231" r="5"></circle><circle class="db-later" cx="141.8" cy="231" r="5"></circle><text class="stall-val" x="436" y="235" text-anchor="end">1 → 1</text></g></svg>
+        <div class="legend">
+          <span><svg width="14" height="14" style="display:inline;width:14px;vertical-align:middle;margin-right:6px"><circle cx="7" cy="7" r="5" class="db-now"></circle></svg><span data-t="lgQNow">Now</span></span>
+          <span><svg width="14" height="14" style="display:inline;width:14px;vertical-align:middle;margin-right:6px"><circle cx="7" cy="7" r="5" class="db-later"></circle></svg><span data-t="lgQLater">In 15 min</span></span>
+        </div>
+        <p class="fine" data-t="stallHint">Tap a stall and the answer above recalculates for it.</p>
+      </div>
+    </div>
+</div>
+      </section>
+      <section id="p-seat" role="tabpanel" hidden style="margin:0">
+        <div class="seat-sum" id="seat-sum"></div>
+        <svg class="floor" id="floor" role="img" aria-label="Seat map"></svg>
+        <div class="floor-legend" id="floor-legend"></div>
+      </section>
+      <section id="p-menu" role="tabpanel" hidden style="margin:0">
+        <div class="menu-wrap"><div><div class="menu-grid" id="menu-grid"></div><p class="fine" id="menu-note" style="margin-top:12px"></p></div><aside class="cart" id="cart"></aside></div>
+        <div class="cartbar" id="cartbar" hidden><span id="cb-sum"></span><button type="button" id="cb-go"></button></div>
+      </section>
+      <section id="p-queue" role="tabpanel" hidden="" style="margin:0">
+        <div class="qgrid" id="qgrid"></div>
+        <p class="fine" id="q-formula" style="margin-top:12px"></p>
+      </section>
+      <section id="p-research" role="tabpanel" hidden="" style="margin:0">
+        <div class="research" id="research"></div>
+      </section>
+    </div>
+  </div>
+</div>
+<div class="paysheet" id="paysheet" hidden>
+        <div class="ps-card" role="dialog" aria-modal="true" aria-labelledby="ps-logo">
+          <div class="ps-top"><span class="ps-logo" id="ps-logo">Apple Pay</span><button type="button" id="ps-cancel"></button></div>
+          <div class="ps-row"><span id="ps-k-card"></span><span>Demo Card •••• 4242</span></div>
+          <div class="ps-row"><span id="ps-k-pick"></span><span id="ps-pick"></span></div>
+          <div class="ps-row total"><span id="ps-k-pay"></span><b id="ps-total"></b></div>
+          <div class="ps-confirm" id="ps-confirm"><div class="ps-ico" id="ps-ico"><svg viewBox="0 0 28 28"><rect x="11" y="3" width="6" height="22" rx="3" fill="none" stroke="#8e8e93" stroke-width="2"/></svg></div><div id="ps-msg"></div><div class="ps-sub" id="ps-sub"></div></div>
+        </div>
+      </div>
+      <div class="ps-dbl" id="ps-dbl" hidden></div>
+      <div class="homebar"></div>
+    </div>
+  </div>
+</div>
+<div class="tip" id="tip" role="status"></div>
+
+<script>
+(function () {
+  "use strict";
+  var OPEN = 450, CLOSE = 1230; // 07:30 – 20:30
+
+  var STALL = {
+    chicken: { en: "Chicken rice", zh: "鸡饭" }, mixed: { en: "Mixed rice", zh: "经济饭" }, mala: { en: "Mala xiang guo", zh: "麻辣香锅" },
+    japanese: { en: "Japanese", zh: "日式" }, korean: { en: "Korean", zh: "韩式" }, western: { en: "Western", zh: "西餐" },
+    indian: { en: "Indian", zh: "印度餐" }, malay: { en: "Malay", zh: "马来餐" }, ytf: { en: "Yong tau foo", zh: "酿豆腐" },
+    banmian: { en: "Ban mian", zh: "板面" }, thai: { en: "Thai", zh: "泰式" }, noodles: { en: "Noodles", zh: "面食" }, drinks: { en: "Drinks", zh: "饮料" }
+  };
+  // Example menus (S$). Prices are typical campus-canteen levels, not real stall menus.
+  var MENU = {
+    chicken: [["Roasted chicken rice", "烧鸡饭", 4.0], ["Steamed chicken rice", "白切鸡饭", 4.0], ["Char siew & chicken rice", "叉烧鸡饭", 5.0], ["Chicken drumstick rice", "鸡腿饭", 5.5], ["Braised egg", "卤蛋", .8]],
+    mixed: [["1 meat + 2 veg", "一荤两素", 3.8], ["2 meat + 1 veg", "两荤一素", 4.5], ["2 meat + 2 veg", "两荤两素", 5.2], ["Curry chicken add-on", "加咖喱鸡", 1.5]],
+    mala: [["Vegetable set", "素菜香锅", 6.5], ["Meat & veg set", "荤素香锅", 8.5], ["Seafood set", "海鲜香锅", 10.5], ["Rice", "白饭", .6]],
+    japanese: [["Chicken katsu don", "吉列鸡排饭", 6.5], ["Teriyaki salmon don", "照烧三文鱼饭", 8.5], ["Beef udon", "牛肉乌冬", 6.8], ["Chawanmushi", "茶碗蒸", 2.0]],
+    korean: [["Bibimbap", "石锅拌饭", 6.0], ["Kimchi fried rice", "泡菜炒饭", 5.5], ["Spicy chicken rice", "辣炒鸡排饭", 6.5], ["Kimchi stew", "泡菜汤", 6.0]],
+    western: [["Chicken chop", "香煎鸡扒", 6.0], ["Fish & chips", "炸鱼薯条", 6.5], ["Spaghetti bolognese", "肉酱意面", 5.5], ["Black pepper steak", "黑椒牛排", 9.0]],
+    indian: [["Chicken briyani", "鸡肉印度香饭", 6.0], ["Prata (2 pcs)", "印度煎饼两片", 2.4], ["Thosai", "印度薄饼", 2.2], ["Butter chicken rice", "黄油鸡饭", 6.5]],
+    malay: [["Nasi lemak", "椰浆饭", 4.0], ["Mee rebus", "卤汁面", 3.8], ["Ayam penyet", "印尼炸鸡饭", 6.0], ["Mee goreng", "马来炒面", 4.0]],
+    ytf: [["6 pieces + noodles", "6 件配面", 4.5], ["8 pieces + noodles", "8 件配面", 5.5], ["Laksa yong tau foo", "叻沙酿豆腐", 6.0], ["Extra piece", "加一件", .7]],
+    banmian: [["Soup ban mian", "汤板面", 4.5], ["Dry ban mian", "干捞板面", 4.5], ["Fish slice ban mian", "鱼片板面", 5.5], ["Tom yum ban mian", "冬阴功板面", 5.5]],
+    thai: [["Pad thai", "泰式炒河粉", 6.0], ["Basil chicken rice", "打抛鸡饭", 5.5], ["Green curry rice", "绿咖喱饭", 6.5], ["Tom yum soup", "冬阴功汤", 5.0]],
+    noodles: [["Wanton mee", "云吞面", 4.0], ["Fishball noodles", "鱼圆面", 4.0], ["Lor mee", "卤面", 4.0], ["Prawn noodles", "虾面", 5.0]],
+    drinks: [["Kopi", "咖啡", 1.3], ["Teh", "奶茶", 1.3], ["Iced lemon tea", "冰柠檬茶", 1.8], ["Bandung", "玫瑰奶露", 1.8], ["Sugarcane juice", "甘蔗汁", 2.5]]
+  };
+  function price(c, v) { return Math.round((v + (c.aircon && v >= 2 ? .3 : 0)) * 10) / 10; }
+  function money(v) { return "S$" + v.toFixed(2); }
+
+  // ---------- Minimal QR encoder (byte mode, ECC level M, versions 1–25) ----------
+  var QR = (function () {
+    var ECC = [10,16,26,18,24,16,18,22,22,26,30,22,22,24,24,28,28,26,26,26,26,28,28,28,28];
+    var BLK = [1,1,1,2,2,4,4,4,5,5,5,8,9,9,10,10,11,13,14,16,17,17,18,20,21];
+    function rawMods(v) { var r = (16 * v + 128) * v + 64; if (v >= 2) { var n = Math.floor(v / 7) + 2; r -= (25 * n - 10) * n - 55; if (v >= 7) r -= 36; } return r; }
+    function dataCw(v) { return Math.floor(rawMods(v) / 8) - ECC[v - 1] * BLK[v - 1]; }
+    function mul(x, y) { var z = 0; for (var i = 7; i >= 0; i--) { z = (z << 1) ^ ((z >>> 7) * 0x11D); z ^= ((y >>> i) & 1) * x; } return z & 255; }
+    function rsDiv(d) { var r = []; for (var i = 0; i < d - 1; i++) r.push(0); r.push(1); var root = 1; for (i = 0; i < d; i++) { for (var j = 0; j < r.length; j++) { r[j] = mul(r[j], root); if (j + 1 < r.length) r[j] ^= r[j + 1]; } root = mul(root, 2); } return r; }
+    function rsRem(data, div) { var r = div.map(function () { return 0; }); data.forEach(function (b) { var f = b ^ r.shift(); r.push(0); div.forEach(function (c, i) { r[i] ^= mul(c, f); }); }); return r; }
+    function utf8(str) { var out = [], e = unescape(encodeURIComponent(str)); for (var i = 0; i < e.length; i++) out.push(e.charCodeAt(i)); return out; }
+    function bit(x, i) { return ((x >>> i) & 1) !== 0; }
+    return function (text) {
+      var bytes = utf8(text), v, cc;
+      for (v = 1; v <= 25; v++) { cc = v < 10 ? 8 : 16; if (4 + cc + bytes.length * 8 <= dataCw(v) * 8) break; }
+      if (v > 25) return null;
+      var bb = [];
+      function app(val, len) { for (var i = len - 1; i >= 0; i--) bb.push((val >>> i) & 1); }
+      app(4, 4); app(bytes.length, cc); bytes.forEach(function (b) { app(b, 8); });
+      var cap = dataCw(v) * 8;
+      app(0, Math.min(4, cap - bb.length)); app(0, (8 - bb.length % 8) % 8);
+      for (var pad = 0xEC; bb.length < cap; pad ^= 0xEC ^ 0x11) app(pad, 8);
+      var data = []; for (var i = 0; i < bb.length; i += 8) { var x = 0; for (var k = 0; k < 8; k++) x = (x << 1) | bb[i + k]; data.push(x); }
+      // ECC + interleave
+      var nb = BLK[v - 1], el = ECC[v - 1], raw = Math.floor(rawMods(v) / 8), nShort = nb - raw % nb, sLen = Math.floor(raw / nb), div = rsDiv(el), blocks = [], kk = 0;
+      for (i = 0; i < nb; i++) { var dat = data.slice(kk, kk + sLen - el + (i < nShort ? 0 : 1)); kk += dat.length; var ec = rsRem(dat, div); if (i < nShort) dat.push(0); blocks.push(dat.concat(ec)); }
+      var cw = []; for (i = 0; i < blocks[0].length; i++) blocks.forEach(function (b, j) { if (i !== sLen - el || j >= nShort) cw.push(b[i]); });
+      // Matrix
+      var size = v * 4 + 17, M = [], F = [];
+      for (i = 0; i < size; i++) { M.push(new Array(size).fill(false)); F.push(new Array(size).fill(false)); }
+      function setF(x, y, d) { M[y][x] = d; F[y][x] = true; }
+      for (i = 0; i < size; i++) { setF(6, i, i % 2 === 0); setF(i, 6, i % 2 === 0); }
+      [[3, 3], [size - 4, 3], [3, size - 4]].forEach(function (p) {
+        for (var dy = -4; dy <= 4; dy++) for (var dx = -4; dx <= 4; dx++) { var d = Math.max(Math.abs(dx), Math.abs(dy)), xx = p[0] + dx, yy = p[1] + dy; if (xx >= 0 && xx < size && yy >= 0 && yy < size) setF(xx, yy, d !== 2 && d !== 4); }
+      });
+      if (v > 1) {
+        var na = Math.floor(v / 7) + 2, step = Math.floor((v * 8 + na * 3 + 5) / (na * 4 - 4)) * 2, pos = [6];
+        for (var ps = size - 7; pos.length < na; ps -= step) pos.splice(1, 0, ps);
+        for (i = 0; i < na; i++) for (var j = 0; j < na; j++) {
+          if ((i === 0 && j === 0) || (i === 0 && j === na - 1) || (i === na - 1 && j === 0)) continue;
+          for (var ay = -2; ay <= 2; ay++) for (var ax = -2; ax <= 2; ax++) setF(pos[i] + ax, pos[j] + ay, Math.max(Math.abs(ax), Math.abs(ay)) !== 1);
+        }
+      }
+      function fmt(mask) {
+        var d = (0 << 3) | mask, r = d; for (var q = 0; q < 10; q++) r = (r << 1) ^ ((r >>> 9) * 0x537);
+        var b = ((d << 10) | r) ^ 0x5412;
+        for (q = 0; q <= 5; q++) setF(8, q, bit(b, q));
+        setF(8, 7, bit(b, 6)); setF(8, 8, bit(b, 7)); setF(7, 8, bit(b, 8));
+        for (q = 9; q < 15; q++) setF(14 - q, 8, bit(b, q));
+        for (q = 0; q < 8; q++) setF(size - 1 - q, 8, bit(b, q));
+        for (q = 8; q < 15; q++) setF(8, size - 15 + q, bit(b, q));
+        setF(8, size - 8, true);
+      }
+      fmt(0);
+      if (v >= 7) {
+        var r2 = v; for (i = 0; i < 12; i++) r2 = (r2 << 1) ^ ((r2 >>> 11) * 0x1F25);
+        var vb = (v << 12) | r2;
+        for (i = 0; i < 18; i++) { var a = size - 11 + i % 3, b2 = Math.floor(i / 3), bt = bit(vb, i); setF(a, b2, bt); setF(b2, a, bt); }
+      }
+      var bi = 0;
+      for (var right = size - 1; right >= 1; right -= 2) {
+        if (right === 6) right = 5;
+        for (var vert = 0; vert < size; vert++) for (j = 0; j < 2; j++) {
+          var x2 = right - j, up = ((right + 1) & 2) === 0, y2 = up ? size - 1 - vert : vert;
+          if (!F[y2][x2] && bi < cw.length * 8) { M[y2][x2] = bit(cw[bi >>> 3], 7 - (bi & 7)); bi++; }
+        }
+      }
+      function inv(mk, x, y) {
+        switch (mk) { case 0: return (x + y) % 2 === 0; case 1: return y % 2 === 0; case 2: return x % 3 === 0; case 3: return (x + y) % 3 === 0;
+          case 4: return (Math.floor(x / 3) + Math.floor(y / 2)) % 2 === 0; case 5: return x * y % 2 + x * y % 3 === 0; case 6: return (x * y % 2 + x * y % 3) % 2 === 0; default: return ((x + y) % 2 + x * y % 3) % 2 === 0; }
+      }
+      function applyMask(mk) { for (var y = 0; y < size; y++) for (var x = 0; x < size; x++) if (!F[y][x] && inv(mk, x, y)) M[y][x] = !M[y][x]; }
+      function penalty() {
+        var p = 0, dark = 0, y, x;
+        for (y = 0; y < size; y++) { var run = 1; for (x = 1; x <= size; x++) { if (x < size && M[y][x] === M[y][x - 1]) run++; else { if (run >= 5) p += run - 2; run = 1; } } }
+        for (x = 0; x < size; x++) { run = 1; for (y = 1; y <= size; y++) { if (y < size && M[y][x] === M[y - 1][x]) run++; else { if (run >= 5) p += run - 2; run = 1; } } }
+        for (y = 0; y < size - 1; y++) for (x = 0; x < size - 1; x++) { var c0 = M[y][x]; if (c0 === M[y][x + 1] && c0 === M[y + 1][x] && c0 === M[y + 1][x + 1]) p += 3; }
+        var P1 = [1,0,1,1,1,0,1,0,0,0,0], P2 = [0,0,0,0,1,0,1,1,1,0,1];
+        function at(xx, yy) { return xx >= 0 && yy >= 0 && xx < size && yy < size && M[yy][xx] ? 1 : 0; }
+        function seq(px, py, dx, dy, P) { for (var q = 0; q < 11; q++) if (at(px + dx * q, py + dy * q) !== P[q]) return false; return true; }
+        for (y = 0; y < size; y++) for (x = -4; x < size; x++) {
+          if (seq(x, y, 1, 0, P1) || seq(x, y, 1, 0, P2)) p += 40;
+          if (seq(y, x, 0, 1, P1) || seq(y, x, 0, 1, P2)) p += 40;
+        }
+        for (y = 0; y < size; y++) for (x = 0; x < size; x++) if (M[y][x]) dark++;
+        return p + Math.floor(Math.abs(dark * 20 - size * size * 10) / (size * size)) * 10;
+      }
+      var best = 0, bestP = Infinity;
+      for (var mk = 0; mk < 8; mk++) { applyMask(mk); fmt(mk); var pn = penalty(); if (pn < bestP) { bestP = pn; best = mk; } applyMask(mk); }
+      applyMask(best); fmt(best);
+      return { size: size, mods: M };
+    };
+  })();
+  function qrSvg(text) {
+    var q = QR(text); if (!q) return "";
+    var n = q.size + 8, d = "";
+    for (var y = 0; y < q.size; y++) for (var x = 0; x < q.size; x++) if (q.mods[y][x]) d += "M" + (x + 4) + "," + (y + 4) + "h1v1h-1z";
+    return '<svg viewBox="0 0 ' + n + " " + n + '" shape-rendering="crispEdges" role="img" aria-label="QR"><rect width="' + n + '" height="' + n + '" fill="#fff"/><path d="' + d + '" fill="#3d2c46"/></svg>';
+  }
+  function S(list) { return list.map(function (x) { return { k: x[0], pop: x[1] }; }); }
+
+  var CANTEENS = {
+    NUS: [
+      { id: "deck", name: "The Deck", zh: "文学院食堂", where: { en: "Arts & Social Sciences", zh: "文学暨社会科学院" }, kind: "fac", cap: 800, lunch: .88, lc: 735, dinner: .25, dc: 1110, bf: .22,
+        stalls: S([["chicken", 1], ["mixed", .9], ["mala", .85], ["japanese", .7], ["western", .6], ["indian", .55], ["drinks", .45]]) },
+      { id: "frontier", aircon: true, name: "Frontier", zh: "理学院食堂", where: { en: "Faculty of Science", zh: "理学院" }, kind: "fac", cap: 900, lunch: .93, lc: 735, dinner: .3, dc: 1110, bf: .25,
+        stalls: S([["chicken", 1], ["mala", .9], ["mixed", .85], ["korean", .7], ["western", .6], ["ytf", .55], ["drinks", .45]]) },
+      { id: "techno", name: "Techno Edge", zh: "工程学院食堂", where: { en: "College of Design & Engineering", zh: "设计与工程学院" }, kind: "fac", cap: 650, lunch: .86, lc: 725, dinner: .2, dc: 1110, bf: .2,
+        stalls: S([["chicken", .95], ["mixed", .9], ["banmian", .75], ["western", .6], ["indian", .55], ["drinks", .4]]) },
+      { id: "finefood", name: "Fine Food", zh: "大学城美食坊", where: { en: "University Town", zh: "大学城" }, kind: "res", cap: 500, lunch: .72, lc: 760, dinner: .72, dc: 1125, bf: .35,
+        stalls: S([["mala", .95], ["thai", .8], ["japanese", .75], ["mixed", .7], ["western", .6], ["drinks", .45]]) },
+      { id: "flavours", name: "Flavours @ UTown", zh: "大学城风味食堂", where: { en: "University Town", zh: "大学城" }, kind: "res", cap: 600, lunch: .78, lc: 755, dinner: .76, dc: 1120, bf: .35,
+        stalls: S([["chicken", .95], ["mixed", .9], ["korean", .8], ["mala", .75], ["indian", .55], ["drinks", .45]]) },
+      { id: "pgp", aircon: true, name: "PGP Aircon Canteen", zh: "PGP 空调食堂", where: { en: "Prince George's Park", zh: "PGP 宿舍区" }, kind: "res", cap: 350, lunch: .7, lc: 765, dinner: .8, dc: 1130, bf: .4,
+        stalls: S([["mixed", .95], ["noodles", .8], ["chicken", .8], ["western", .6], ["drinks", .45]]) }
+    ],
+    NTU: [
+      { id: "nspine", name: "North Spine Food Court", zh: "北脊美食广场", where: { en: "North Spine", zh: "北脊" }, kind: "fac", cap: 900, lunch: .95, lc: 730, dinner: .35, dc: 1110, bf: .28,
+        stalls: S([["chicken", 1], ["mixed", .95], ["mala", .85], ["korean", .7], ["western", .6], ["malay", .55], ["drinks", .45]]) },
+      { id: "sspine", name: "South Spine Food Court", zh: "南脊美食广场", where: { en: "South Spine", zh: "南脊" }, kind: "fac", cap: 700, lunch: .88, lc: 735, dinner: .3, dc: 1110, bf: .25,
+        stalls: S([["mixed", .95], ["chicken", .9], ["japanese", .7], ["western", .6], ["indian", .55], ["drinks", .45]]) },
+      { id: "quad", name: "Quad Café", zh: "生科院咖啡馆", where: { en: "School of Biological Sciences", zh: "生物科学学院" }, kind: "fac", cap: 300, lunch: .78, lc: 740, dinner: .2, dc: 1100, bf: .3,
+        stalls: S([["mixed", .9], ["noodles", .8], ["western", .65], ["drinks", .5]]) },
+      { id: "c2", name: "Canteen 2", zh: "第二食堂", where: { en: "Halls area", zh: "宿舍区" }, kind: "res", cap: 450, lunch: .72, lc: 760, dinner: .78, dc: 1120, bf: .35,
+        stalls: S([["chicken", .9], ["mixed", .9], ["mala", .8], ["malay", .6], ["drinks", .45]]) },
+      { id: "c9", name: "Canteen 9", zh: "第九食堂", where: { en: "Halls area", zh: "宿舍区" }, kind: "res", cap: 400, lunch: .7, lc: 765, dinner: .76, dc: 1125, bf: .35,
+        stalls: S([["mixed", .95], ["korean", .75], ["chicken", .8], ["indian", .55], ["drinks", .45]]) },
+      { id: "nhill", name: "North Hill Food Court", zh: "北山美食广场", where: { en: "North Hill halls", zh: "北山宿舍区" }, kind: "res", cap: 350, lunch: .66, lc: 770, dinner: .82, dc: 1135, bf: .4,
+        stalls: S([["mixed", .9], ["chicken", .85], ["mala", .8], ["western", .55], ["drinks", .45]]) }
+    ]
+  };
+
+  var DAY = {
+    cls: { lunch: { fac: 1, res: 1 }, dinner: { fac: 1, res: 1 }, bump: 1 },
+    exam: { lunch: { fac: .8, res: .9 }, dinner: { fac: 1.1, res: 1.1 }, bump: .3 },
+    wknd: { lunch: { fac: .35, res: .72 }, dinner: { fac: .3, res: .82 }, bump: 0 }
+  };
+
+  // ---------- i18n ----------
+  var T = {
+    zh: {
+      kicker: "国大 · 南大食堂 · 交互式数据可视化",
+      title: "现在去，还是晚 15 分钟？",
+      sub: "选学校、选食堂、选你想吃的档口。看板对比现在和 15 分钟后的空座率与排队时间，直接告诉你该不该出门。",
+      school: { NUS: "国大", NTU: "南大" }, day: { cls: "上课日", exam: "考试周", wknd: "周末" },
+      live: "实时", previewing: "预览", preview: "预览时间", backLive: "回到实时",
+      canteens: "食堂空座率", listNote: "点选食堂查看详情。空座数为按座位容量估算。",
+      free: "空座", seatsFree: function (n) { return "约 " + n + " 个空座"; },
+      st: { ok: "宽松", mid: "渐满", bad: "很挤", closed: "已打烊" },
+      q: function (c, s) { return c + " · 想吃" + s; },
+      goNow: "现在就去", goLater: "晚 15 分钟再去", same: "现在去就行", closed: "已经打烊了",
+      whyLater: function (d) { return "15 分钟后排队少 " + d.qd + " 分钟" + (d.s1 > d.s0 ? "，空座率从 " + d.s0 + "% 升到 " + d.s1 + "%" : d.s1 < d.s0 ? "，不过空座率会从 " + d.s0 + "% 降到 " + d.s1 + "%" : "") + "。"; },
+      whyNow: function (d) { return "现在比 15 分钟后好：再等会排队要多 " + d.qd + " 分钟" + (d.s1 < d.s0 ? "，空座率会从 " + d.s0 + "% 降到 " + d.s1 + "%" : d.s1 > d.s0 ? "，虽然空座率会从 " + d.s0 + "% 升到 " + d.s1 + "%" : "") + "。"; },
+      whySame: function (d) { return "两个时间差别不到 3 分钟：空座率 " + d.s0 + "% → " + d.s1 + "%，排队 " + d.q0 + " → " + d.q1 + " 分钟。"; },
+      whyClosed: "营业时间 07:30–20:30，拖动上面的预览时间看看别的时段。",
+      tSeats: "空座率 现在 → 15 分钟后", tQueue: function (s) { return s + " 排队（分钟）"; }, tTotal: "排队 + 找座总耗时",
+      better: function (n) { return "少 " + n + " 分钟"; }, worse: function (n) { return "多 " + n + " 分钟"; },
+      ptUp: function (n) { return "多 " + n + " 个百分点"; }, ptDown: function (n) { return "少 " + n + " 个百分点"; }, flat: "基本不变",
+      best: function (t, q, s) { return "未来两小时最佳时间：<b>" + t + "</b>，预计排队 " + q + " 分钟，空座率 " + s + "%。"; },
+      bestNone: "未来两小时内都已打烊。",
+      curveTitle: function (c) { return c + " · 全天空座率"; },
+      target: "我能接受的最低空座率", lgCurve: "空座率", lgNow: "现在", lgLater: "15 分钟后", lgBest: "高于你的标准",
+      stallsTitle: "各档口排队时间", lgQNow: "现在", lgQLater: "15 分钟后", stallHint: "点一个档口，上面的结论会按它重新计算。",
+      hmTitle: "全校食堂：什么时候去最空", hmLow: "很挤", hmHigh: "很空", hmHint: "· 点格子跳到那个时间和食堂",
+      lunch: "午餐", dinner: "晚餐",
+      feedTitle: "实时变化", feedWait: "正在等待数据更新…", feedPreview: "预览模式下不更新，点“回到实时”或“播放一天”查看变化。",
+      flowTitle: "校园人流 · 实时", play: "播放一天", pause: "暂停", speed: function (s) { return s + "×"; },
+      flowNote: "左右滑动查看整个校园。示意布局，不按实际比例。每座塔是一个食堂：彩色部分是已占座比例，塔顶数字是空座率。小圆点是人流：蓝色走进食堂，橙色离开。点任意食堂查看详情。演示数据，非实时食堂信息。",
+      inLbl: "流入", outLbl: "离开", perMin: "人/分钟",
+      quoteSub: "空座率 · 过去 30 分钟（实线）与未来 15 分钟预测（虚线）", qHigh: "30 分钟最高", qLow: "30 分钟最低", qIn: "流入", qOut: "离开",
+      vs15: "较 15 分钟前",
+      brand: "饭点", titleHtml: "现在去，还是<em>晚 15 分钟</em>？",
+      boardTitle: "此刻的<em>每一个食堂</em>", boardKicker: "Departures · 实时翻牌",
+      bCols: ["食堂", "空座", "排队·分", "15 分钟后", "建议", ""],
+      adv: { now: "现在去", later: "晚点去", either: "都可以", closed: "已打烊" },
+      boardFoot: "点一行切换食堂，点 → 走进食堂看座位", boardNote: "排队 = 各档口平均排队分钟数",
+      flowTitleHtml: "校园人流，<em>正在流动</em>", flowKicker: "Live · 示意布局",
+      quoteKicker: "走势", stallPick: "想吃",
+      colTitle: "数据从哪里来", openResearch: "查看解释与研究 →",
+      lgActual: "实际", lgForecast: "预测", lgBand: "预测区间", hatch: "· 斜线格 = 预测",
+      whyClosing: function (d) { return "15 分钟后就打烊了。现在空座率 " + d.s0 + "%，要吃就现在去。"; },
+      enter: "进入 ›", enterFull: function (n) { return "进入 " + n + " ›"; }, close: "关闭",
+      tabOverview: "概览", back: "← 返回地图", tabMenu: "菜单点餐",
+      menuNote: "菜单和价格是示例，按新加坡大学食堂的常见价位编写，不是各档口的实际菜单。点 + 把菜加进订单。",
+      cartTitle: "我的订单", cartEmpty: "点菜单里的 + 加菜，订单二维码会在这里生成。", total: "合计", clear: "清空", orderNo: "订单号",
+      pickup: function (tm) { return "约 " + tm + " 取餐"; }, qShort: function (n) { return "排队约 " + n + " 分钟"; },
+      qrNote: "演示二维码：用手机扫码会看到这份订单的文字，不会真的下单或付款。", qrHead: "饭点演示订单（非真实下单）", qrPick: "取餐", qrItems: function (n) { return "共 " + n + " 份"; },
+      pickTime: "取餐时间", asap: function (tm) { return "尽快（约 " + tm + " 做好）"; }, seatsAt: function (n) { return "空座约 " + n + "%"; }, rec: "推荐",
+      slotHint: function (tm, n) { return tm + " 去取餐时，预计空座约 " + n + "%。"; }, asapHint: "按各档口当前排队时间估算，做好就能取。",
+      payLbl: "付款方式", pays: { paynow: "PayNow", applepay: "Apple Pay", card: "银行卡", cash: "到店付现金" }, qPay: "付款", qPick: "取餐",
+      pnHint: "用任意银行 App 扫码付款。演示二维码：扫出来只是订单文字，不会扣款。", pnDone: "我已付款，完成下单",
+      apBtn: "用 Apple Pay 付款", apHint: "演示：模拟 Apple Pay 付款流程，不会真的扣款。",
+      psCancel: "取消", psCard: "卡片", psPick: "取餐", psPay: "付款给 饭点（演示）", psDbl: "双击侧边按钮付款", psDblShort: "双击\n付款", psDblAlt: "没有侧边按钮？双击这里也可以", psWait: "正在验证…", psOk: "完成",
+      cNum: "卡号", cExp: "有效期 MM/YY", cCvv: "CVV", cName: "持卡人姓名", cTest: "填入测试卡", cPay: function (v) { return "支付 " + v; }, cBusy: "处理中…",
+      cWarn: "演示表单：不会保存或发送任何信息，请不要输入真实卡号。",
+      cErr: { num: "卡号不正确", exp: "有效期不正确或已过期", cvv: "CVV 应为 3–4 位数字", name: "请输入持卡人姓名" },
+      cashHint: "到柜台报这个订单号，付现金后取餐。", cashBtn: "确认下单",
+      doneT: "下单成功", doneSub: "演示订单，没有真实下单或扣款。", donePick: "取餐时间", donePay: "付款方式", doneNo: "取餐号", again: "再点一单",
+      cbGo: "去结账 ›", cbSum: function (n, v) { return n + " 份 · " + v; },
+      pitchK: "手机原型", pitchP: "现在去食堂，还是晚 15 分钟？饭点用空座率和排队时间回答这个问题，还能直接点餐、选取餐时间和付款。", pitchD: "演示数据 · 非真实下单", tabSeat: "座位图", tabQueue: "档口排队", tabResearch: "解释与研究",
+      seatFree: function (f, d) { return "空座 <b>" + f + "</b> / " + d; },
+      seatScale: function (k) { return "示意图：每个座位约代表 " + k + " 个真实座位"; },
+      seatRec: function (id, n) { return "推荐 <b>" + id + "</b> 桌，还有 " + n + " 个空位"; },
+      seatNoRec: "暂时没有能坐下两个人的空桌", seatBest: function (z) { return "最空的区域：<b>" + z + "</b>"; },
+      zoneFront: "靠近档口", zoneMid: "中间", zoneBack: "靠近入口",
+      lgFreeSeat: "空座", lgTaken: "有人", lgRecT: "推荐桌", lgQueueDot: "排队的人（1 个点 = 1 人）",
+      entrance: "入口", aircon: "空调区",
+      qPeople: function (n) { return "约 " + n + " 人在排"; }, q15: function (n) { return "15 分钟后 " + n + " 分钟"; },
+      qBest: function (tm, q) { return "两小时内最佳 " + tm + "（" + q + " 分钟）"; },
+      qFormula: "排队时间按利特尔定律估算：等待时间 ≈ 排队人数 ÷ 每分钟出餐份数（这里按每分钟 1.6 份）。实线是过去 30 分钟，虚线是未来 15 分钟的预测。",
+      research: '<h3>1. 要解决的问题</h3><p>午饭高峰时，学生往往要走到食堂才知道排队有多长、还有没有座位。这个看板只回答一个具体问题：现在去，还是晚 15 分钟去更好；进入食堂后，再告诉你空位在哪、哪个档口排得短。</p>'
+        + '<h3>2. 真实系统能从哪里拿数据</h3><div class="tbl"><table><thead><tr><th>方法</th><th>原理</th><th>能做到什么</th><th>成本</th><th>隐私</th></tr></thead><tbody>'
+        + '<tr><td>座位传感器</td><td>每个座位装热感和移动传感器，判断有没有人坐</td><td>精确到单个座位，可以画实时座位图</td><td>高，要逐个座位安装</td><td>好，不拍人</td></tr>'
+        + '<tr><td>摄像头计数</td><td>天花板摄像头加目标检测模型（如 YOLO），数人和空桌</td><td>能数桌子，也能看排队长度</td><td>中，可以复用现有摄像头</td><td>需要只输出数字、不存图像</td></tr>'
+        + '<tr><td>Wi‑Fi 连接数</td><td>用无线接入点的匿名连接数估算人数</td><td>适合看整体人流，定位不到座位</td><td>低，用现有网络</td><td>较好，只用匿名汇总</td></tr>'
+        + '<tr><td>点餐与支付数据</td><td>用订单量推算出餐速度和排队</td><td>适合估排队时间，看不到座位</td><td>低</td><td>较好</td></tr>'
+        + '</tbody></table></div>'
+        + '<h3>3. 已有的真实案例</h3><ul>'
+        + '<li>NUS 的 uNivUS 应用里已有 Crowd Insight 功能，给出图书馆、食堂等地点当前的大致拥挤程度。<a href="https://about-univus.nus.edu.sg/?p=943">来源</a></li>'
+        + '<li>NUS 的 NUSmart Dining 在有空调的 Frontier 食堂试行手机提前点餐，并计划加入食堂拥挤提醒。<a href="https://www.nus.edu.sg/inside-nus/stories/whetting-your-appetite-with-nusmart-dining">来源</a></li>'
+        + '<li>NTU 李伟南图书馆曾在三楼一角试装 51 个座位传感器，用热感和移动传感器显示实时座位图。<a href="https://blogs.ntu.edu.sg/ntulibrary/?p=20766">来源</a></li>'
+        + '<li>新加坡市区重建局的 Space Out 网站在 2020 年推出，用商场提供的客流数据把拥挤度分成绿、黄、橙、红四级，2022 年 5 月停用。<a href="https://www.stack.gov.sg/products/categories/digital-solutions-to-address-covid-19/space-out/overview">来源</a></li>'
+        + '<li>美国范德堡大学在食堂用 Occuspace 的传感器提供实时人数，学生在 Waitz 应用里查看。<a href="https://news.vanderbilt.edu/2022/09/08/campus-dining-libraries-launch-new-capacity-monitoring-system-to-improve-student-experience">来源</a></li>'
+        + '<li>一项在大学图书馆持续八个月的研究，用现有 Wi‑Fi 的匿名连接数据训练模型，并拿摄像头计数做对照，证明这种方法既便宜又可靠。<a href="https://www.ncbi.nlm.nih.gov/pmc/articles/PMC12656250/">来源</a></li>'
+        + '</ul>'
+        + '<h3>4. 本看板怎么算</h3><ul>'
+        + '<li><b>空座率</b> = 1 − 已占座位 ÷ 座位容量。</li>'
+        + '<li><b>排队时间</b>用利特尔定律：等待时间 ≈ 排队人数 ÷ 每分钟出餐份数。比如前面 24 人、每分钟出 1.6 份，大约要等 15 分钟。</li>'
+        + '<li><b>15 分钟预测</b>：以同一时段的典型规律为基础，叠加课表的下课高峰（整点后约 5 分钟），再从当前实际值平滑过渡过去。</li>'
+        + '<li><b>预测区间</b>：预测得越远越不准，所以虚线外的阴影从 ±2 个百分点开始，随时间逐渐变宽。</li>'
+        + '<li><b>座位图</b>：人们倾向先坐靠近档口和空调区的桌子，而且结伴整桌坐；座位会随就餐周期轮换，所以空位的位置会一直变化。</li>'
+        + '</ul>'
+        + '<h3>5. 可视化上的取舍</h3><ul>'
+        + '<li><b>实线是已经发生的，虚线是预测，阴影是不确定性。</b>读者一眼就能分清事实和估计。</li>'
+        + '<li><b>同一个数字，三种尺度。</b>全校看水位圆圈，单个食堂看走势线，走进去看座位图：数字说还剩 12%，座位图告诉你空位在哪。</li>'
+        + '<li><b>颜色只表达状态</b>（宽松、渐满、很挤），并且都配了图标和文字，不只靠颜色区分。</li>'
+        + '</ul>'
+        + '<h3>6. 局限</h3><p>本作品的数据是模拟的，座位图是示意布局，桌数按比例缩小。要变成真实系统，需要先接入上面任意一种数据源，并按真实平面图重画座位。</p>',
+
+      phase: { closed: "打烊", bf: "早餐", am: "上午课", lunch: "午餐高峰", pm: "下午课", dinner: "晚餐", late: "收档前" },
+      tableOpen: "查看当前数据表", thC: "食堂", thFree: "空座率", thSeats: "空座", thQ: "平均排队",
+      note: "演示数据：没有公开的食堂人流接口，空座率和排队时间由典型就餐规律（下课高峰、午晚餐峰值、日期类型）加随机波动生成，每 5 秒刷新。接入刷卡或座位传感器数据后可直接替换。",
+      min: "分钟"
+    },
+    en: {
+      kicker: "NUS · NTU canteens · interactive data visualisation",
+      title: "Go now, or in 15 minutes?",
+      sub: "Pick a campus, a canteen and the stall you want. The board compares seats and queues now with 15 minutes from now and tells you whether to head out.",
+      school: { NUS: "NUS", NTU: "NTU" }, day: { cls: "Class day", exam: "Exam week", wknd: "Weekend" },
+      live: "Live", previewing: "Preview", preview: "Preview time", backLive: "Back to live",
+      canteens: "Free seats by canteen", listNote: "Pick a canteen for detail. Seat counts are estimated from capacity.",
+      free: "free", seatsFree: function (n) { return "≈ " + n + " seats free"; },
+      st: { ok: "Plenty", mid: "Filling", bad: "Packed", closed: "Closed" },
+      q: function (c, s) { return c + " · craving " + s.toLowerCase(); },
+      goNow: "Go now", goLater: "Wait 15 minutes", same: "Now is fine", closed: "Closed right now",
+      whyLater: function (d) { return "In 15 minutes the queue is " + d.qd + " min shorter" + (d.s1 > d.s0 ? " and free seats rise from " + d.s0 + "% to " + d.s1 + "%" : d.s1 < d.s0 ? ", though free seats drop from " + d.s0 + "% to " + d.s1 + "%" : "") + "."; },
+      whyNow: function (d) { return "Now beats later: waiting adds " + d.qd + " min of queue" + (d.s1 < d.s0 ? " and free seats fall from " + d.s0 + "% to " + d.s1 + "%" : d.s1 > d.s0 ? ", even though free seats rise from " + d.s0 + "% to " + d.s1 + "%" : "") + "."; },
+      whySame: function (d) { return "Under 3 minutes apart: seats " + d.s0 + "% → " + d.s1 + "%, queue " + d.q0 + " → " + d.q1 + " min."; },
+      whyClosed: "Open 07:30–20:30. Drag the preview time above to check another slot.",
+      tSeats: "Free seats now → in 15 min", tQueue: function (s) { return s + " queue (min)"; }, tTotal: "Queue + seat hunt",
+      better: function (n) { return n + " min less"; }, worse: function (n) { return n + " min more"; },
+      ptUp: function (n) { return "+" + n + " pts"; }, ptDown: function (n) { return "−" + n + " pts"; }, flat: "About the same",
+      best: function (t, q, s) { return "Best time in the next two hours: <b>" + t + "</b>, about " + q + " min queue, " + s + "% seats free."; },
+      bestNone: "Closed for the next two hours.",
+      curveTitle: function (c) { return c + " · free seats through the day"; },
+      target: "Lowest free-seat share I accept", lgCurve: "Free seats", lgNow: "Now", lgLater: "In 15 min", lgBest: "Above your bar",
+      stallsTitle: "Queue at each stall", lgQNow: "Now", lgQLater: "In 15 min", stallHint: "Tap a stall and the answer above recalculates for it.",
+      hmTitle: "Every canteen: when it is emptiest", hmLow: "Packed", hmHigh: "Empty", hmHint: "· tap a cell to jump to that time",
+      lunch: "Lunch", dinner: "Dinner",
+      feedTitle: "Live changes", feedWait: "Waiting for the next update…", feedPreview: "Paused while previewing. Press Back to live or Play the day to see changes.",
+      flowTitle: "Campus flow · live", play: "Play the day", pause: "Pause", speed: function (s) { return s + "×"; },
+      flowNote: "Swipe sideways to see the whole campus. Schematic layout, not to scale. Each tower is a canteen: the coloured part is the share of seats taken, the number on top is free seats. Dots are people: blue walk in, coral walk out. Tap any canteen for details. Simulated data, not a live feed.",
+      inLbl: "Arriving", outLbl: "Leaving", perMin: "people/min",
+      quoteSub: "Free seats · past 30 min (solid) and next 15 min forecast (dashed)", qHigh: "30-min high", qLow: "30-min low", qIn: "Arriving", qOut: "Leaving",
+      vs15: "vs 15 min ago",
+      brand: "Mealtime", titleHtml: "Go now, or <em>in 15 minutes</em>?",
+      boardTitle: "Every canteen, <em>right now</em>", boardKicker: "Departures · live",
+      bCols: ["Canteen", "Free", "Queue", "In 15 min", "Advice", ""],
+      adv: { now: "GO NOW", later: "WAIT 15", either: "EITHER", closed: "CLOSED" },
+      boardFoot: "Tap a row to switch; tap → to step inside", boardNote: "Queue = average minutes across stalls",
+      flowTitleHtml: "Campus flow, <em>moving now</em>", flowKicker: "Live · schematic",
+      quoteKicker: "Quote", stallPick: "Craving",
+      colTitle: "Where the numbers come from", openResearch: "Read how it works →",
+      lgActual: "Actual", lgForecast: "Forecast", lgBand: "Forecast range", hatch: "· hatched = forecast",
+      whyClosing: function (d) { return "It closes within 15 minutes. " + d.s0 + "% of seats are free now, so go now if you want to eat."; },
+      enter: "Enter ›", enterFull: function (n) { return "Enter " + n + " ›"; }, close: "Close",
+      tabOverview: "Overview", back: "← Back to map", tabMenu: "Menu & order",
+      menuNote: "Menus and prices are examples based on typical Singapore campus canteen prices, not the stalls' real menus. Tap + to add a dish.",
+      cartTitle: "Your order", cartEmpty: "Tap + on any dish and your order QR code appears here.", total: "Total", clear: "Clear", orderNo: "Order",
+      pickup: function (tm) { return "pick up ~" + tm; }, qShort: function (n) { return "~" + n + " min queue"; },
+      qrNote: "Demo QR: scanning it shows this order as text. It does not place a real order or take payment.", qrHead: "MEALTIME DEMO (not a real order)", qrPick: "pick up", qrItems: function (n) { return n + " items"; },
+      pickTime: "Pick-up time", asap: function (tm) { return "ASAP (ready ~" + tm + ")"; }, seatsAt: function (n) { return "~" + n + "% seats free"; }, rec: "best",
+      slotHint: function (tm, n) { return "At " + tm + " about " + n + "% of seats should be free."; }, asapHint: "Based on each stall's current queue; collect as soon as it's ready.",
+      payLbl: "Payment", pays: { paynow: "PayNow", applepay: "Apple Pay", card: "Card", cash: "Cash at counter" }, qPay: "Pay", qPick: "Pick up",
+      pnHint: "Scan with any banking app. Demo QR: it only shows the order as text and takes no money.", pnDone: "I've paid, place order",
+      apBtn: "Pay with Apple Pay", apHint: "Demo: simulates the Apple Pay flow; no money is taken.",
+      psCancel: "Cancel", psCard: "Card", psPick: "Pick up", psPay: "Pay Mealtime (demo)", psDbl: "Double-click side button to pay", psDblShort: "Double-click\nto pay", psDblAlt: "No side button? Double-tap here instead", psWait: "Verifying…", psOk: "Done",
+      cNum: "Card number", cExp: "Expiry MM/YY", cCvv: "CVV", cName: "Name on card", cTest: "Fill in a test card", cPay: function (v) { return "Pay " + v; }, cBusy: "Processing…",
+      cWarn: "Demo form: nothing is saved or sent. Please don't enter a real card number.",
+      cErr: { num: "Card number isn't valid", exp: "Expiry isn't valid or has passed", cvv: "CVV should be 3–4 digits", name: "Enter the name on the card" },
+      cashHint: "Give this order number at the counter and pay in cash when you collect.", cashBtn: "Place order",
+      doneT: "Order placed", doneSub: "Demo order: nothing was really ordered or charged.", donePick: "Pick-up time", donePay: "Payment", doneNo: "Pick-up no.", again: "Start a new order",
+      cbGo: "Checkout ›", cbSum: function (n, v) { return n + " items · " + v; },
+      pitchK: "Mobile prototype", pitchP: "Go to the canteen now, or in 15 minutes? Mealtime answers with free seats and queue times, then lets you order, pick a collection time and pay.", pitchD: "Simulated data · no real orders", tabSeat: "Seat map", tabQueue: "Stall queues", tabResearch: "How it works & research",
+      seatFree: function (f, d) { return "Free seats <b>" + f + "</b> / " + d; },
+      seatScale: function (k) { return "Schematic: each seat stands for about " + k + " real seats"; },
+      seatRec: function (id, n) { return "Try table <b>" + id + "</b>: " + n + " seats free"; },
+      seatNoRec: "No table has two free seats right now", seatBest: function (z) { return "Emptiest area: <b>" + z + "</b>"; },
+      zoneFront: "near the stalls", zoneMid: "middle", zoneBack: "near the entrance",
+      lgFreeSeat: "Free", lgTaken: "Taken", lgRecT: "Suggested table", lgQueueDot: "People queuing (1 dot = 1 person)",
+      entrance: "ENTRANCE", aircon: "AIR-CON",
+      qPeople: function (n) { return "≈ " + n + " people in line"; }, q15: function (n) { return n + " min in 15 min"; },
+      qBest: function (tm, q) { return "Best in 2 h: " + tm + " (" + q + " min)"; },
+      qFormula: "Queue time follows Little’s law: wait ≈ people in line ÷ meals served per minute (1.6 per minute here). Solid is the past 30 minutes; dashed is the 15-minute forecast.",
+      research: '<h3>1. The problem</h3><p>At lunch, students usually find out how long the queue is and whether there are seats only after they reach the canteen. This board answers one concrete question: go now or in 15 minutes. Inside a canteen it shows where the free seats are and which stall is shortest.</p>'
+        + '<h3>2. Where a real system could get data</h3><div class="tbl"><table><thead><tr><th>Method</th><th>How it works</th><th>What it can show</th><th>Cost</th><th>Privacy</th></tr></thead><tbody>'
+        + '<tr><td>Seat sensors</td><td>Heat and motion sensors on each seat detect someone sitting</td><td>Seat-level, enough for a live seat map</td><td>High: one sensor per seat</td><td>Good: no images</td></tr>'
+        + '<tr><td>Camera counting</td><td>Ceiling cameras with an object-detection model (such as YOLO) count people and empty tables</td><td>Tables and queue length</td><td>Medium: can reuse cameras</td><td>Must output counts only, no stored images</td></tr>'
+        + '<tr><td>Wi‑Fi connections</td><td>Anonymous counts of devices on access points estimate headcount</td><td>Overall crowd, not seat position</td><td>Low: existing network</td><td>Fairly good: aggregated</td></tr>'
+        + '<tr><td>Orders and payments</td><td>Order volume gives serving speed and queue</td><td>Queue time, not seats</td><td>Low</td><td>Fairly good</td></tr>'
+        + '</tbody></table></div>'
+        + '<h3>3. Real examples</h3><ul>'
+        + '<li>NUS’s uNivUS app has a Crowd Insight feature that gives a general guide to current crowd levels at places such as libraries and canteens. <a href="https://about-univus.nus.edu.sg/?p=943">Source</a></li>'
+        + '<li>NUSmart Dining runs order-ahead at the air-conditioned Frontier canteen and plans to add canteen overcrowding alerts. <a href="https://www.nus.edu.sg/inside-nus/stories/whetting-your-appetite-with-nusmart-dining">Source</a></li>'
+        + '<li>NTU’s Lee Wee Nam Library trialled 51 seat sensors using heat and motion detection, with a live seat map. <a href="https://blogs.ntu.edu.sg/ntulibrary/?p=20766">Source</a></li>'
+        + '<li>URA’s Space Out site, launched in 2020, used mall footfall data to rate crowds green, yellow, orange or red; it was discontinued in May 2022. <a href="https://www.stack.gov.sg/products/categories/digital-solutions-to-address-covid-19/space-out/overview">Source</a></li>'
+        + '<li>Vanderbilt University uses Occuspace sensors in its dining halls, with live occupancy shown in the Waitz app. <a href="https://news.vanderbilt.edu/2022/09/08/campus-dining-libraries-launch-new-capacity-monitoring-system-to-improve-student-experience">Source</a></li>'
+        + '<li>An eight-month study in a university library trained models on anonymous Wi‑Fi data, checked against camera counts, and found the method cheap and reliable. <a href="https://www.ncbi.nlm.nih.gov/pmc/articles/PMC12656250/">Source</a></li>'
+        + '</ul>'
+        + '<h3>4. How this board calculates</h3><ul>'
+        + '<li><b>Free seats</b> = 1 − seats taken ÷ seat capacity.</li>'
+        + '<li><b>Queue time</b> uses Little’s law: wait ≈ people in line ÷ meals served per minute. With 24 people ahead and 1.6 meals a minute, expect about 15 minutes.</li>'
+        + '<li><b>15-minute forecast</b>: the typical pattern for that time of day, plus class-change rushes (about 5 minutes past each hour), blended smoothly from the current actual value.</li>'
+        + '<li><b>Forecast range</b>: the further ahead, the less certain, so the shading starts at ±2 points and widens.</li>'
+        + '<li><b>Seat map</b>: people pick tables near the stalls and the air-con first and sit in groups; seats turn over as meals finish, so free seats keep moving.</li>'
+        + '</ul>'
+        + '<h3>5. Design choices</h3><ul>'
+        + '<li><b>Solid is what happened, dashed is forecast, shading is uncertainty.</b> Readers can tell fact from estimate at a glance.</li>'
+        + '<li><b>One number, three scales.</b> Water levels for the campus, a trend line for one canteen, a seat map inside it: the number says 12% is left, the map shows where.</li>'
+        + '<li><b>Colour only carries status</b> (plenty, filling, packed), always paired with an icon and a word.</li>'
+        + '</ul>'
+        + '<h3>6. Limits</h3><p>The data here is simulated, and the seat map is a schematic with fewer tables than the real hall. To make it real, connect any one of the data sources above and redraw the seats from the actual floor plan.</p>',
+
+      phase: { closed: "Closed", bf: "Breakfast", am: "Morning classes", lunch: "Lunch rush", pm: "Afternoon classes", dinner: "Dinner", late: "Closing soon" },
+      tableOpen: "Show current data table", thC: "Canteen", thFree: "Free seats", thSeats: "Seats", thQ: "Avg queue",
+      note: "Demo data: there is no public canteen occupancy feed, so seats and queues are generated from typical patterns (class-change rushes, lunch and dinner peaks, day type) plus random drift, refreshed every 5 s. Swap in card-tap or seat-sensor data to make it real.",
+      min: "min"
+    }
+  };
+
+  // ---------- State ----------
+  var state = { lang: "zh", school: "NUS", day: "cls", cid: "frontier", stall: "chicken", live: true, preview: 735, target: 30, playing: false, speed: 10 };
+  var lastPct = {};
+
+  // Schematic campus layouts (0–1 coordinates). Each canteen draws people from nearby lecture blocks or halls.
+  var LAYOUT = {
+    NUS: {
+      src: {
+        utown: { x: .44, y: .04, zh: "大学城宿舍", en: "UTown residences" },
+        fass: { x: .22, y: .48, zh: "文社科课室", en: "Arts lecture blocks" },
+        sci: { x: .62, y: .62, zh: "理学院课室", en: "Science lecture blocks" },
+        eng: { x: .03, y: .58, zh: "工程课室", en: "Engineering blocks" },
+        biz: { x: .80, y: .34, zh: "计算机·商学院", en: "Computing · Business" },
+        pgpR: { x: .96, y: .86, zh: "PGP 宿舍", en: "PGP residences" },
+        mrt: { x: .70, y: .94, zh: "肯特岗地铁站", en: "Kent Ridge MRT" }
+      },
+      pos: { deck: [.44, .38], frontier: [.44, .84], techno: [.14, .86], finefood: [.20, .14], flavours: [.68, .14], pgp: [.92, .58] },
+      links: { deck: [["fass", .6], ["biz", .25], ["utown", .15]], frontier: [["sci", .6], ["mrt", .2], ["fass", .2]], techno: [["eng", .8], ["sci", .2]],
+               finefood: [["utown", .7], ["fass", .3]], flavours: [["utown", .7], ["biz", .3]], pgp: [["pgpR", .7], ["mrt", .3]] }
+    },
+    NTU: {
+      src: {
+        nsLT: { x: .46, y: .36, zh: "北脊课室", en: "North Spine LTs" },
+        ssLT: { x: .52, y: .70, zh: "南脊课室", en: "South Spine LTs" },
+        sbs: { x: .10, y: .40, zh: "生物科学学院", en: "Biological Sciences" },
+        hallsA: { x: .82, y: .34, zh: "1–3 号宿舍楼", en: "Halls 1–3" },
+        hallsB: { x: .92, y: .74, zh: "8–11 号宿舍楼", en: "Halls 8–11" },
+        nhillR: { x: .64, y: .06, zh: "北山宿舍", en: "North Hill halls" }
+      },
+      pos: { nspine: [.28, .18], sspine: [.34, .86], quad: [.10, .76], c2: [.66, .52], c9: [.74, .88], nhill: [.90, .12] },
+      links: { nspine: [["nsLT", .7], ["sbs", .15], ["hallsA", .15]], sspine: [["ssLT", .75], ["nsLT", .25]], quad: [["sbs", .8], ["ssLT", .2]],
+               c2: [["hallsA", .7], ["nsLT", .3]], c9: [["hallsB", .8], ["ssLT", .2]], nhill: [["nhillR", .85], ["nsLT", .15]] }
+    }
+  };
+  function flows(c, m) {
+    if (!isOpen(m)) return { inn: 0, out: 0 };
+    var o = occ(c, m, false), d = occ(c, m + 3, false) - occ(c, m - 3, false), base = c.cap * o / 20;
+    return { inn: base + c.cap * Math.max(0, d) / 6, out: base + c.cap * Math.max(0, -d) / 6 };
+  }
+  function phaseOf(m) {
+    if (!isOpen(m)) return "closed";
+    if (m < 600) return "bf"; if (m < 690) return "am"; if (m < 810) return "lunch"; if (m < 1020) return "pm"; if (m < 1170) return "dinner"; return "late";
+  }
+  // Deterministic fine-grained wiggle so the 30-minute chart moves like a price line and stays consistent as it scrolls
+  function hash(n) { var x = Math.sin(n * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); }
+  function wiggle(cid, m) {
+    var k = cid.length * 13.7, q = m * 4, i = Math.floor(q), f = q - i;
+    var a = hash(i + k), b = hash(i + 1 + k);
+    return (a + (b - a) * (f * f * (3 - 2 * f)) - .5) * 3.2;
+  }
+  function fcast(c, x, m, nowV) {
+    if (!isOpen(x)) return 0;
+    var base = (1 - occ(c, x, false)) * 100, base0 = (1 - occ(c, m, false)) * 100;
+    return Math.max(0, Math.min(100, base + (nowV - base0) * Math.exp(-(x - m) / 10)));
+  }
+  function bandW(ahead) { return Math.min(15, 2 + .12 * ahead); }
+  function freeF(c, m, j) { return isOpen(m) ? Math.max(0, Math.min(100, (1 - occ(c, m, j)) * 100 + wiggle(c.id, m))) : 0; }
+  var jitter = {}, prevFree = {}, feed = [];
+
+  function sgNow() {
+    var parts = new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Singapore", hour: "2-digit", minute: "2-digit", second: "2-digit", weekday: "short", hour12: false }).formatToParts(new Date());
+    var o = {}; parts.forEach(function (p) { o[p.type] = p.value; });
+    var h = +o.hour % 24;
+    return { min: h * 60 + (+o.minute) + (+o.second) / 60, sec: +o.second, wd: o.weekday, label: o.hour + ":" + o.minute + ":" + o.second };
+  }
+  function tNow() { return state.live ? sgNow().min : state.preview; }
+  function hhmm(m) { m = Math.round(m); var h = Math.floor(m / 60) % 24, mm = m % 60; return (h < 10 ? "0" : "") + h + ":" + (mm < 10 ? "0" : "") + mm; }
+
+  // ---------- Model ----------
+  function g(m, c, s) { return Math.exp(-((m - c) * (m - c)) / (2 * s * s)); }
+  function isOpen(m) { return m >= OPEN && m <= CLOSE; }
+  function occ(c, m, withJitter) {
+    if (!isOpen(m)) return 0;
+    var d = DAY[state.day], seed = c.cap / 100;
+    var v = .06 + c.bf * g(m, 510, 30) + c.lunch * d.lunch[c.kind] * g(m, c.lc, 38) + c.dinner * d.dinner[c.kind] * g(m, c.dc, 45);
+    if (c.kind === "fac") [600, 660, 720, 780, 840].forEach(function (h) { v += .07 * d.bump * g(m, h + 5, 8); });
+    v += .025 * Math.sin(m / 17 + seed) + .015 * Math.sin(m / 7.3 + seed * 2.1);
+    if (withJitter) v += jitter[c.id] || 0;
+    return Math.max(.02, Math.min(.97, v));
+  }
+  function freePct(c, m, j) { return isOpen(m) ? Math.round(freeF(c, m, j)) : 0; }
+  function queue(c, st, m, j) {
+    if (!isOpen(m)) return 0;
+    var o = occ(c, m - 5, j);
+    return Math.max(1, Math.round(st.pop * (1 + 20 * Math.pow(o, 2.2))));
+  }
+  function seatPenalty(f) { return f < 10 ? 6 : f < 20 ? 3 : f < 30 ? 1 : 0; }
+  function total(c, st, m, j) { return queue(c, st, m, j) + seatPenalty(freePct(c, m, j)); }
+  function status(f, m) { if (!isOpen(m)) return "closed"; return f >= 40 ? "ok" : f >= 15 ? "mid" : "bad"; }
+  var ICON = { ok: "✓", mid: "!", bad: "✕", closed: "–" };
+
+  function cn(c) { return state.lang === "zh" && c.zh ? c.zh : c.name; }
+  function list() { return CANTEENS[state.school]; }
+  function cur() { return list().filter(function (c) { return c.id === state.cid; })[0] || list()[0]; }
+  function curStall(c) { return c.stalls.filter(function (s) { return s.k === state.stall; })[0] || c.stalls[0]; }
+  function L() { return T[state.lang]; }
+  function sname(k) { return STALL[k][state.lang]; }
+
+  // ---------- Color ramp for heatmap (one hue; more free seats = darker) ----------
+  var RL = ["#e3eefb", "#cde2fb", "#9ec5f4", "#6da7ec", "#3987e5", "#256abf", "#184f95", "#0d366b"];
+  var RD = ["#141b22", "#16303a", "#1b4a50", "#226566", "#2c827f", "#40a197", "#66c1b0", "#a6e2d2"];
+  function dark() { return true; }
+  function hx(h) { return [parseInt(h.substr(1, 2), 16), parseInt(h.substr(3, 2), 16), parseInt(h.substr(5, 2), 16)]; }
+  function ramp(t) {
+    var R = dark() ? RD : RL; t = Math.max(0, Math.min(1, t));
+    var x = t * (R.length - 1), i = Math.min(R.length - 2, Math.floor(x)), f = x - i, a = hx(R[i]), b = hx(R[i + 1]);
+    return "rgb(" + [0, 1, 2].map(function (k) { return Math.round(a[k] + (b[k] - a[k]) * f); }).join(",") + ")";
+  }
+
+  // ---------- DOM helpers ----------
+  var NS = "http://www.w3.org/2000/svg";
+  function $(id) { return document.getElementById(id); }
+  function el(tag, a, p) { var n = document.createElementNS(NS, tag); for (var k in a) n.setAttribute(k, a[k]); if (p) p.appendChild(n); return n; }
+  function txt(tag, a, p, s) { var n = el(tag, a, p); n.textContent = s; return n; }
+  var tip = $("tip");
+  function showTip(html, x, y) {
+    tip.innerHTML = html; tip.style.display = "block";
+    var w = tip.offsetWidth, h = tip.offsetHeight, l = x + 14, t = y + 14;
+    if (l + w > window.innerWidth - 8) l = x - w - 14;
+    if (t + h > window.innerHeight - 8) t = y - h - 14;
+    tip.style.left = Math.max(8, l) + "px"; tip.style.top = Math.max(8, t) + "px";
+  }
+  function hideTip() { tip.style.display = "none"; }
+
+  function seg(container, items, val, on) {
+    container.innerHTML = "";
+    items.forEach(function (it) {
+      var b = document.createElement("button"); b.type = "button"; b.textContent = it[1];
+      b.setAttribute("aria-pressed", String(it[0] === val));
+      b.addEventListener("click", function () { on(it[0]); });
+      container.appendChild(b);
+    });
+  }
+
+  // ---------- Render pieces ----------
+  function renderBar() {
+    var t = L(), now = sgNow();
+    seg($("seg-school"), [["NUS", t.school.NUS], ["NTU", t.school.NTU]], state.school, function (v) { state.school = v; state.cid = list()[1].id; state.stall = list()[1].stalls[0].k; prevFree = {}; feed = []; lastPct = {}; parts = []; boardKey = ""; renderAll(); });
+    seg($("seg-day"), [["cls", t.day.cls], ["exam", t.day.exam], ["wknd", t.day.wknd]], state.day, function (v) { state.day = v; renderAll(); });
+    $("live").classList.toggle("preview", !state.live);
+    $("live-txt").textContent = state.live ? t.live : t.previewing;
+    $("time").textContent = state.live ? now.label : hhmm(state.preview);
+    $("scrub").value = Math.round(tNow() / 5) * 5;
+    $("golive").disabled = state.live && !state.playing;
+    $("play").innerHTML = state.playing
+      ? '<svg viewBox="0 0 12 12"><rect x="2" y="1" width="3" height="10" fill="currentColor"/><rect x="7" y="1" width="3" height="10" fill="currentColor"/></svg>' + t.pause
+      : '<svg viewBox="0 0 12 12"><path d="M2 1l9 5-9 5z" fill="currentColor"/></svg>' + t.play;
+    seg($("seg-speed"), [[5, t.speed(1)], [10, t.speed(2)], [20, t.speed(4)]], state.speed, function (v) { state.speed = v; renderBar(); });
+    if (state.playing) { $("live-txt").textContent = t.previewing + " · " + t.speed(state.speed / 5); }
+  }
+
+  function flashCls(id, f) {
+    var prev = lastPct[id]; lastPct[id] = f;
+    if (prev === undefined || prev === f) return "";
+    return f > prev ? " fu" : " fd";
+  }
+  var boardKey = "", lastBoardT = 0;
+  function avgQ(c, m, j) { return c.stalls.reduce(function (a, s) { return a + queue(c, s, m, j); }, 0) / c.stalls.length; }
+  function advice(c, m) {
+    if (!isOpen(m)) return "closed";
+    var nowV = headF(c, m, m), s0 = Math.round(nowV);
+    if (!isOpen(m + 15)) return "now";
+    var s1 = Math.round(fcast(c, m + 15, m, nowV));
+    var a0 = avgQ(c, m, state.live) + seatPenalty(s0), a1 = avgQ(c, m + 15, false) + seatPenalty(s1);
+    return a1 <= a0 - 3 ? "later" : a0 <= a1 - 3 ? "now" : "either";
+  }
+  function flapSet(host, str, width, cjk, delay0, left) {
+    var chars = Array.from(String(str));
+    while (chars.length < width) { if (left) chars.push(" "); else chars.unshift(" "); }
+    chars = chars.slice(0, width);
+    if (host.children.length !== width || host.dataset.cjk !== String(!!cjk)) {
+      host.innerHTML = ""; host.dataset.cjk = String(!!cjk);
+      for (var i = 0; i < width; i++) { var sp = document.createElement("span"); sp.className = "fl" + (cjk ? " cjk" : ""); sp.dataset.c = "\u0000"; host.appendChild(sp); }
+    }
+    chars.forEach(function (ch, i) {
+      var sp = host.children[i];
+      if (sp.dataset.c === ch) return;
+      sp.dataset.c = ch; sp.textContent = ch === " " ? " " : ch;
+      if (!REDUCED) { sp.classList.remove("flip"); void sp.offsetWidth; sp.style.animationDelay = ((delay0 || 0) + i * 45) + "ms"; sp.classList.add("flip"); }
+    });
+  }
+  function renderChips() {
+    var t = L(), chips = $("stall-chips"), c0 = cur();
+    chips.innerHTML = '<span class="label">' + t.stallPick + "</span>";
+    c0.stalls.forEach(function (s) {
+      var b = document.createElement("button"); b.type = "button"; b.className = "chip-b"; b.textContent = sname(s.k);
+      b.setAttribute("aria-pressed", String(s.k === curStall(c0).k));
+      b.addEventListener("click", function () { state.stall = s.k; renderAll(); });
+      chips.appendChild(b);
+    });
+  }
+  function renderList() {
+    var t = L(), m = tNow(), ul = $("board"), key = state.school + state.lang;
+    if (boardKey !== key) {
+      boardKey = key; ul.innerHTML = "";
+      $("b-head").innerHTML = t.bCols.map(function (x) { return "<span>" + x + "</span>"; }).join("");
+      list().forEach(function (c) {
+        var li = document.createElement("li"); li.dataset.id = c.id;
+        li.innerHTML = '<button type="button" class="b-row b-grid"><span class="b-name"><span class="dot"></span><span><strong>' + c.name + "</strong><small>" + c.where[state.lang] + '</small></span></span><span class="flaps f-free"></span><span class="flaps f-q"></span><span class="flaps f-15"></span><span class="flaps f-adv"></span><span></span></button><button type="button" class="b-enter" aria-label="' + t.enterFull(c.name) + '">→</button>';
+        li.querySelector(".b-row").addEventListener("click", function () { state.cid = c.id; if (!c.stalls.some(function (s) { return s.k === state.stall; })) state.stall = c.stalls[0].k; renderAll(); });
+        li.querySelector(".b-enter").addEventListener("click", function () { openDrawer(c.id); });
+        ul.appendChild(li);
+      });
+    }
+    // While the day is playing, let the flaps settle between updates instead of flickering
+    var nowT = performance.now(), skipFlaps = state.playing && nowT - lastBoardT < 1100;
+    if (!skipFlaps) lastBoardT = nowT;
+    list().forEach(function (c, ri) {
+      var li = ul.querySelector('li[data-id="' + c.id + '"]'); if (!li) return;
+      li.classList.toggle("on", c.id === state.cid);
+      var open = isOpen(m), nv = open ? headF(c, m, m) : 0, f = Math.round(nv);
+      var f15 = open && isOpen(m + 15) ? Math.round(fcast(c, m + 15, m, nv)) : null, stt = status(f, m);
+      li.querySelector(".dot").style.background = stt === "ok" ? "var(--good)" : stt === "mid" ? "var(--warn)" : stt === "bad" ? "var(--crit)" : "var(--muted)";
+      if (skipFlaps) return;
+      var d0 = state.playing ? ri * 30 : ri * 70;
+      flapSet(li.querySelector(".f-free"), open ? f + "%" : "--", 4, false, d0);
+      flapSet(li.querySelector(".f-q"), open ? String(Math.round(avgQ(c, m, state.live))) : "--", 2, false, d0 + 60);
+      flapSet(li.querySelector(".f-15"), f15 === null ? "--" : f15 + "%", 4, false, d0 + 120);
+      var adv = advice(c, m), host = li.querySelector(".f-adv");
+      host.className = "flaps f-adv adv-" + adv;
+      flapSet(host, t.adv[adv], state.lang === "zh" ? 3 : 7, state.lang === "zh", d0 + 180, true);
+    });
+    // stall chips in the hero
+    var chips = $("stall-chips"), c0 = cur();
+    chips.innerHTML = '<span class="label">' + t.stallPick + "</span>";
+    c0.stalls.forEach(function (s) {
+      var b = document.createElement("button"); b.type = "button"; b.className = "chip-b"; b.textContent = sname(s.k);
+      b.setAttribute("aria-pressed", String(s.k === curStall(c0).k));
+      b.addEventListener("click", function () { state.stall = s.k; renderAll(); });
+      chips.appendChild(b);
+    });
+  }
+
+  function renderVerdict() {
+    var t = L(), c = cur(), st = curStall(c), m = tNow(), j = state.live;
+    $("vq").textContent = t.q(cn(c), sname(st.k));
+    var vans = $("vans"), why = $("vwhy");
+    var nowV = isOpen(m) ? headF(c, m, m) : 0, s0 = Math.round(nowV), s1 = isOpen(m + 15) ? Math.round(fcast(c, m + 15, m, nowV)) : 0;
+    $("v-enter").textContent = t.tabSeat + " ›"; $("v-menu").textContent = t.tabMenu + " ›";
+    var q0 = queue(c, st, m, j), q1 = queue(c, st, m + 15, false);
+    var a0 = total(c, st, m, j), a1 = total(c, st, m + 15, false);
+    var prevAns = vans.textContent;
+    vans.classList.remove("later");
+    if (!isOpen(m)) { vans.textContent = t.closed; why.textContent = t.whyClosed; }
+    else if (!isOpen(m + 15)) { vans.textContent = t.goNow; why.textContent = t.whyClosing({ s0: s0 }); }
+    else if (a1 <= a0 - 3) { vans.textContent = t.goLater; vans.classList.add("later"); why.textContent = t.whyLater({ qd: q0 - q1, s0: s0, s1: s1 }); }
+    else if (a0 <= a1 - 3) { vans.textContent = t.goNow; why.textContent = t.whyNow({ qd: q1 - q0, s0: s0, s1: s1 }); }
+    else { vans.textContent = t.same; why.textContent = t.whySame({ s0: s0, s1: s1, q0: q0, q1: q1 }); }
+
+    if (prevAns && prevAns !== vans.textContent) { vans.classList.remove("anim"); void vans.offsetWidth; vans.classList.add("anim"); }
+    var open15 = isOpen(m) && isOpen(m + 15);
+    $("t-seat").innerHTML = isOpen(m) ? s0 + '%<span class="arrow">→</span>' + (isOpen(m + 15) ? s1 + "%" : "–") : "–";
+    var ds = s1 - s0;
+    $("t-seat-d").className = "d " + (!open15 ? "flat" : ds > 1 ? "up" : ds < -1 ? "down" : "flat");
+    $("t-seat-d").textContent = !open15 ? "" : ds > 1 ? t.ptUp(ds) : ds < -1 ? t.ptDown(-ds) : t.flat;
+    $("t-queue-l").textContent = t.tQueue(sname(st.k));
+    $("t-queue").innerHTML = isOpen(m) ? q0 + '<span class="arrow">→</span>' + (isOpen(m + 15) ? q1 : "–") : "–";
+    var dq = q1 - q0;
+    $("t-queue-d").className = "d " + (!open15 ? "flat" : dq < 0 ? "up" : dq > 0 ? "down" : "flat");
+    $("t-queue-d").textContent = !open15 ? "" : dq < 0 ? t.better(-dq) : dq > 0 ? t.worse(dq) : t.flat;
+    $("t-total").innerHTML = isOpen(m) ? a0 + '<span class="arrow">→</span>' + (isOpen(m + 15) ? a1 : "–") + ' <span style="font-size:14px;font-weight:500;color:var(--muted)">' + t.min + "</span>" : "–";
+    var da = a1 - a0;
+    $("t-total-d").className = "d " + (!open15 ? "flat" : da < 0 ? "up" : da > 0 ? "down" : "flat");
+    $("t-total-d").textContent = !open15 ? "" : da < 0 ? t.better(-da) : da > 0 ? t.worse(da) : t.flat;
+
+    var best = null;
+    for (var x = Math.ceil(m / 5) * 5; x <= m + 120; x += 5) {
+      if (!isOpen(x)) continue;
+      var sc = total(c, st, x, false);
+      if (!best || sc < best.sc) best = { x: x, sc: sc };
+    }
+    $("best").innerHTML = best ? t.best(hhmm(best.x), queue(c, st, best.x, false), freePct(c, best.x, false)) : t.bestNone;
+  }
+
+  function renderCurve() {
+    var t = L(), c = cur(), m = tNow(), svg = $("curve");
+    svg.innerHTML = "";
+    var gdefs = el("defs", {}, svg), lgr = el("linearGradient", { id: "gArea", x1: 0, y1: 0, x2: 0, y2: 1 }, gdefs);
+    el("stop", { offset: "0", "stop-color": "#5b8fc4", "stop-opacity": .3 }, lgr); el("stop", { offset: "1", "stop-color": "#5ed3c4", "stop-opacity": 0 }, lgr);
+    $("curve-title").textContent = t.curveTitle(cn(c));
+    $("target").value = state.target; $("target-out").textContent = state.target + "%";
+    var W = 560, H = 250, ml = 36, mr = 12, mt = 14, mb = 26, x0 = 420, x1 = 1260;
+    var X = function (v) { return ml + (v - x0) / (x1 - x0) * (W - ml - mr); };
+    var Y = function (p) { return mt + (1 - Math.max(0, Math.min(100, p)) / 100) * (H - mt - mb); };
+    [0, 25, 50, 75, 100].forEach(function (p) {
+      el("line", { "class": p === 0 ? "baseline" : "gridline", x1: ml, x2: W - mr, y1: Y(p), y2: Y(p) }, svg);
+      txt("text", { "class": "tick", x: ml - 6, y: Y(p) + 4, "text-anchor": "end" }, svg, p + "%");
+    });
+    for (var h = 8; h <= 20; h += 2) txt("text", { "class": "tick", x: X(h * 60), y: H - 8, "text-anchor": "middle" }, svg, (h < 10 ? "0" : "") + h + ":00");
+    el("rect", { "class": "closedband", x: X(x0), y: mt, width: X(OPEN) - X(x0), height: H - mt - mb }, svg);
+    el("rect", { "class": "closedband", x: X(CLOSE), y: mt, width: X(x1) - X(CLOSE), height: H - mt - mb }, svg);
+
+    // Split the day at "now": what happened (solid) and what is forecast (dashed, with a widening range)
+    var act = [], fut = [], all = [], v, nowV = isOpen(m) ? headF(c, m, m) : null;
+    if (m >= OPEN) {
+      for (v = OPEN; v < Math.min(m, CLOSE + .01); v += 5) act.push([v, freeF(c, v, false)]);
+      if (isOpen(m)) act.push([m, nowV]); else if (m > CLOSE) act.push([CLOSE, freeF(c, CLOSE, false)]);
+    }
+    if (isOpen(m)) {
+      fut.push([m, nowV]);
+      for (v = Math.floor(m / 5) * 5 + 5; v <= CLOSE; v += 5) fut.push([v, fcast(c, v, m, nowV)]);
+    } else if (m < OPEN) {
+      for (v = OPEN; v <= CLOSE; v += 5) fut.push([v, (1 - occ(c, v, false)) * 100]);
+    }
+    all = act.concat(fut).sort(function (p, q) { return p[0] - q[0]; });
+    var run = null;
+    all.forEach(function (p, i) {
+      if (p[1] >= state.target) { if (run === null) run = p[0]; }
+      else if (run !== null) { el("rect", { "class": "bestband", x: X(run), y: mt, width: X(p[0]) - X(run), height: H - mt - mb }, svg); run = null; }
+      if (i === all.length - 1 && run !== null) el("rect", { "class": "bestband", x: X(run), y: mt, width: X(p[0]) - X(run), height: H - mt - mb }, svg);
+    });
+    function path(arr) { return arr.map(function (p, i) { return (i ? "L" : "M") + X(p[0]).toFixed(1) + "," + Y(p[1]).toFixed(1); }).join(""); }
+    if (fut.length > 1) {
+      var start = fut[0][0], up = fut.map(function (p) { return [p[0], p[1] + bandW(p[0] - start)]; }), dn = fut.map(function (p) { return [p[0], p[1] - bandW(p[0] - start)]; }).reverse();
+      el("path", { "class": "band", d: path(up) + path(dn).replace(/^M/, "L") + "Z" }, svg);
+      el("path", { "class": "area-f", d: path(fut) + "L" + X(fut[fut.length - 1][0]) + "," + Y(0) + "L" + X(fut[0][0]) + "," + Y(0) + "Z" }, svg);
+      el("path", { "class": "curve fc", d: path(fut) }, svg);
+    }
+    if (act.length > 1) {
+      el("path", { "class": "area", d: path(act) + "L" + X(act[act.length - 1][0]) + "," + Y(0) + "L" + X(act[0][0]) + "," + Y(0) + "Z" }, svg);
+      el("path", { "class": "curve", d: path(act) }, svg);
+    }
+    el("line", { "class": "thresh", x1: ml, x2: W - mr, y1: Y(state.target), y2: Y(state.target) }, svg);
+
+    if (m >= x0 && m <= x1) {
+      el("line", { "class": "mark-now", x1: X(m), x2: X(m), y1: mt, y2: H - mb }, svg);
+      if (isOpen(m)) el("circle", { cx: X(m), cy: Y(nowV), r: 5, fill: "var(--ink)", stroke: "var(--panel)", "stroke-width": 2 }, svg);
+      txt("text", { "class": "mlabel", x: X(m) - 4, y: mt + 10, "text-anchor": "end", fill: "var(--ink)" }, svg, t.lgNow);
+      var l = m + 15;
+      if (l <= x1) {
+        el("line", { "class": "mark-later", x1: X(l), x2: X(l), y1: mt, y2: H - mb }, svg);
+        if (isOpen(l) && isOpen(m)) el("circle", { cx: X(l), cy: Y(fcast(c, l, m, nowV)), r: 5, fill: "var(--accent)", stroke: "var(--panel)", "stroke-width": 2 }, svg);
+        txt("text", { "class": "mlabel", x: X(l) + 4, y: mt + 10, fill: "var(--accent)" }, svg, "+15");
+      }
+    }
+    var cross = el("line", { "class": "cross", x1: 0, x2: 0, y1: mt, y2: H - mb, visibility: "hidden" }, svg);
+    var hit = el("rect", { x: ml, y: mt, width: W - ml - mr, height: H - mt - mb, fill: "transparent" }, svg);
+    hit.addEventListener("mousemove", function (e) {
+      var bb = svg.getBoundingClientRect(), vx = (e.clientX - bb.left) / bb.width * W;
+      var mm = Math.round((x0 + (vx - ml) / (W - ml - mr) * (x1 - x0)) / 5) * 5;
+      cross.setAttribute("x1", X(mm)); cross.setAttribute("x2", X(mm)); cross.setAttribute("visibility", "visible");
+      var st = curStall(c), future = mm > m, val, lab;
+      if (future && isOpen(m)) { val = fcast(c, mm, m, nowV); lab = t.lgForecast + " ±" + bandW(mm - m).toFixed(0); }
+      else if (future) { val = (1 - occ(c, mm, false)) * 100; lab = t.lgForecast; }
+      else { val = freeF(c, mm, false); lab = t.lgActual; }
+      showTip("<b>" + hhmm(mm) + "</b>" + (isOpen(mm)
+        ? '<div class="r"><span>' + lab + "</span><span>" + Math.round(val) + '%</span></div><div class="r"><span>' + sname(st.k) + "</span><span>" + queue(c, st, mm, false) + " " + t.min + "</span></div>"
+        : "<div>" + t.st.closed + "</div>"), e.clientX, e.clientY);
+    });
+    hit.addEventListener("mouseleave", function () { cross.setAttribute("visibility", "hidden"); hideTip(); });
+    hit.addEventListener("click", function (e) {
+      var bb = svg.getBoundingClientRect(), vx = (e.clientX - bb.left) / bb.width * W;
+      state.preview = Math.max(OPEN, Math.min(CLOSE, Math.round((x0 + (vx - ml) / (W - ml - mr) * (x1 - x0)) / 5) * 5));
+      state.live = false; state.playing = false; renderAll();
+    });
+  }
+
+  function renderStalls() {
+    var t = L(), c = cur(), m = tNow(), svg = $("stalls"), j = state.live;
+    svg.innerHTML = "";
+    var rows = c.stalls.map(function (s) { return { s: s, q0: queue(c, s, m, j), q1: queue(c, s, m + 15, false) }; })
+      .sort(function (a, b) { return b.q0 - a.q0; });
+    var W = 440, rowH = 34, mt = 10, H = mt + rows.length * rowH + 26;
+    svg.setAttribute("viewBox", "0 0 " + W + " " + H);
+    var nameW = 116, valW = 66, ax0 = nameW, ax1 = W - valW;
+    var maxQ = Math.max(10, Math.ceil(Math.max.apply(null, rows.map(function (r) { return Math.max(r.q0, r.q1); })) / 5) * 5);
+    var X = function (q) { return ax0 + q / maxQ * (ax1 - ax0); };
+    for (var q = 0; q <= maxQ; q += maxQ > 20 ? 10 : 5) {
+      el("line", { "class": q ? "gridline" : "baseline", x1: X(q), x2: X(q), y1: mt - 4, y2: mt + rows.length * rowH }, svg);
+      txt("text", { "class": "tick", x: X(q), y: H - 8, "text-anchor": "middle" }, svg, q + (q === maxQ ? " " + t.min : ""));
+    }
+    rows.forEach(function (r, i) {
+      var y = mt + i * rowH + rowH / 2;
+      var g = el("g", { "class": "stall-row" + (r.s.k === curStall(c).k ? " on" : ""), tabindex: 0, role: "button", "aria-label": sname(r.s.k) }, svg);
+      el("rect", { "class": "hit", x: 0, y: y - rowH / 2 + 2, width: W, height: rowH - 4, rx: 6 }, g);
+      txt("text", { "class": "stall-name", x: 6, y: y + 4 }, g, sname(r.s.k));
+      if (isOpen(m)) {
+        el("line", { "class": "db-line", x1: X(r.q0), x2: X(r.q1), y1: y, y2: y }, g);
+        el("circle", { "class": "db-now", cx: X(r.q0), cy: y, r: 5 }, g);
+        if (isOpen(m + 15)) el("circle", { "class": "db-later", cx: X(r.q1), cy: y, r: 5 }, g);
+        txt("text", { "class": "stall-val", x: W - 4, y: y + 4, "text-anchor": "end" }, g, r.q0 + " → " + (isOpen(m + 15) ? r.q1 : "–"));
+      }
+      var pick = function () { state.stall = r.s.k; renderAll(); };
+      g.addEventListener("click", pick);
+      g.addEventListener("keydown", function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); pick(); } });
+      g.addEventListener("mousemove", function (e) {
+        showTip("<b>" + sname(r.s.k) + '</b><div class="r"><span>' + t.lgQNow + "</span><span>" + r.q0 + " " + t.min + '</span></div><div class="r"><span>' + t.lgQLater + "</span><span>" + r.q1 + " " + t.min + "</span></div>", e.clientX, e.clientY);
+      });
+      g.addEventListener("mouseleave", hideTip);
+    });
+  }
+
+  function renderHeat() {
+    var t = L(), m = tNow(), svg = $("heat"), cs = list();
+    svg.innerHTML = "";
+    var slots = [], s;
+    for (s = 660; s <= 840; s += 15) slots.push({ m: s, g: 0 });
+    for (s = 1020; s <= 1200; s += 15) slots.push({ m: s, g: 1 });
+    var labW = 150, cw = 22, gap = 18, rh = 28, mt = 34;
+    var W = labW + slots.length * cw + gap + 8, H = mt + cs.length * rh + 24;
+    svg.setAttribute("viewBox", "0 0 " + W + " " + H);
+    var X = function (i) { return labW + i * cw + (slots[i].g ? gap : 0); };
+    txt("text", { "class": "tick", x: X(0), y: 14, "font-weight": 600 }, svg, t.lunch);
+    txt("text", { "class": "tick", x: X(13), y: 14, "font-weight": 600 }, svg, t.dinner);
+    slots.forEach(function (sl, i) {
+      if (sl.m % 60 === 0) txt("text", { "class": "tick", x: X(i) + cw / 2, y: mt - 6, "text-anchor": "middle" }, svg, hhmm(sl.m).replace(":00", ""));
+    });
+    cs.forEach(function (c, r) {
+      var y = mt + r * rh;
+      txt("text", { "class": "hm-row", x: 0, y: y + rh / 2 + 4, "font-weight": c.id === state.cid ? 600 : 400 }, svg, c.name);
+      slots.forEach(function (sl, i) {
+        var f = freePct(c, sl.m, false);
+        var cell = el("rect", { "class": "hm-cell", x: X(i), y: y, width: cw, height: rh, rx: 3, fill: ramp(f / 80) }, svg);
+        cell.addEventListener("mousemove", function (e) { showTip("<b>" + c.name + '</b><div class="r"><span>' + hhmm(sl.m) + "</span><span>" + f + "% " + t.free + "</span></div>", e.clientX, e.clientY); });
+        cell.addEventListener("mouseleave", hideTip);
+        cell.addEventListener("click", function () { state.cid = c.id; if (!c.stalls.some(function (x) { return x.k === state.stall; })) state.stall = c.stalls[0].k; state.preview = sl.m; state.live = false; state.playing = false; renderAll(); });
+      });
+    });
+    slots.forEach(function (sl, i) {
+      if (m >= sl.m && m < sl.m + 15) el("rect", { "class": "hm-now", x: X(i) + 1, y: mt - 1, width: cw - 2, height: cs.length * rh + 2, rx: 3 }, svg);
+    });
+    var defs = el("defs", {}, svg), pat = el("pattern", { id: "hatch", width: 6, height: 6, patternUnits: "userSpaceOnUse", patternTransform: "rotate(45)" }, defs);
+    el("line", { x1: 0, y1: 0, x2: 0, y2: 6, stroke: "var(--panel)", "stroke-width": 2, opacity: .45 }, pat);
+    cs.forEach(function (c, r) {
+      slots.forEach(function (sl, i) {
+        if (sl.m + 15 > m) el("rect", { x: X(i), y: mt + r * rh, width: cw, height: rh, rx: 3, fill: "url(#hatch)", "pointer-events": "none" }, svg);
+      });
+    });
+    var R = dark() ? RD : RL;
+    $("ramp").style.background = "linear-gradient(90deg," + R.join(",") + ")";
+  }
+
+  function renderFeed() {
+    var t = L(), ul = $("feed"); ul.innerHTML = "";
+    if (!(state.live || state.playing) || !feed.length) { var li = document.createElement("li"); li.innerHTML = '<span class="t"></span><span>' + ((state.live || state.playing) ? t.feedWait : t.feedPreview) + "</span><span></span>"; ul.appendChild(li); return; }
+    feed.slice(0, 12).forEach(function (f) {
+      var li = document.createElement("li");
+      var col = f.d > 0 ? "var(--good)" : "var(--crit)";
+      li.innerHTML = '<span class="t">' + f.time + "</span><span>" + f.name + '</span><span class="chg" style="color:' + col + '">' + (f.d > 0 ? "▲ +" : "▼ ") + f.d + "% " + t.free + "</span>";
+      ul.appendChild(li);
+    });
+  }
+
+  function renderTable() {
+    var t = L(), m = tNow();
+    $("thead").innerHTML = "<th>" + t.thC + '</th><th class="n">' + t.thFree + '</th><th class="n">' + t.thSeats + '</th><th class="n">' + t.thQ + "</th>";
+    var tb = $("tbody"); tb.innerHTML = "";
+    list().forEach(function (c) {
+      var f = freePct(c, m, state.live);
+      var avg = Math.round(c.stalls.reduce(function (a, s) { return a + queue(c, s, m, state.live); }, 0) / c.stalls.length);
+      var tr = document.createElement("tr");
+      tr.innerHTML = "<td>" + c.name + '</td><td class="n">' + (isOpen(m) ? f + "%" : "–") + '</td><td class="n">' + (isOpen(m) ? Math.round(c.cap * f / 100) : "–") + '</td><td class="n">' + (isOpen(m) ? avg + " " + t.min : "–") + "</td>";
+      tb.appendChild(tr);
+    });
+  }
+
+  function renderText() {
+    var t = L();
+    document.documentElement.lang = state.lang === "zh" ? "zh-CN" : "en";
+    document.querySelectorAll("[data-t]").forEach(function (n) { var v = t[n.getAttribute("data-t")]; if (typeof v === "string") n.textContent = v; });
+    $("brand-mark").innerHTML = t.brand + "<i>.</i>";
+        $("ph-bf").textContent = t.phase.bf; $("ph-lunch").textContent = t.phase.lunch; $("ph-dinner").textContent = t.phase.dinner;
+    $("pitch-k").textContent = t.pitchK; $("pitch-h").innerHTML = t.brand + "<span style=\"color:var(--accent)\">.</span>"; $("pitch-p").textContent = t.pitchP; $("pitch-d").textContent = t.pitchD;
+    $("l-zh").setAttribute("aria-pressed", String(state.lang === "zh"));
+    $("l-en").setAttribute("aria-pressed", String(state.lang === "en"));
+  }
+
+  // ---------- Ticker tape ----------
+  var tapeKey = "";
+  function renderTape() {
+    var t = L(), m = tNow();
+    var items = list().map(function (c) {
+      var f = freePct(c, m, state.live), p = freePct(c, m - 15, false), d = f - p;
+      var cls = !isOpen(m) ? "flat" : d > 0 ? "up" : d < 0 ? "down" : "flat";
+      var chg = !isOpen(m) ? t.st.closed : (d > 0 ? "▲ +" + d : d < 0 ? "▼ " + d : "■ 0");
+      return '<span class="tk"><b>' + c.name + "</b><span>" + (isOpen(m) ? f + "%" : "–") + '</span><span class="' + cls + '">' + chg + "</span></span>";
+    }).join("");
+    $("tape").innerHTML = items + items;
+  }
+
+  // ---------- Quote panel (stock-style) ----------
+  function headF(c, x, m) {
+    var v = freeF(c, x, false);
+    if (state.live) { var w = Math.max(0, Math.min(1, (x - (m - 2)) / 2)); v -= (jitter[c.id] || 0) * 100 * w; }
+    return Math.max(0, Math.min(100, v));
+  }
+  function renderQuote() {
+    var t = L(), c = cur(), m = tNow(), fl = flows(c, m);
+    $("q-name").textContent = cn(c);
+    var v = isOpen(m) ? headF(c, m, m) : 0, p = freeF(c, m - 15, false), d = v - p;
+    var cls = !isOpen(m) ? "flat" : d > .4 ? "up" : d < -.4 ? "down" : "flat";
+    $("q-val").textContent = isOpen(m) ? v.toFixed(1) + "%" : "–";
+    $("q-val").className = "q-val num " + (cls === "flat" ? "" : cls);
+    $("q-chg").className = "q-chg num " + cls;
+    $("q-chg").textContent = isOpen(m) ? (d >= 0 ? "▲ +" : "▼ ") + d.toFixed(1) + " " + t.vs15 : t.st.closed;
+    var hi = 0, lo = 100;
+    for (var x = m - 30; x <= m; x += .25) { if (!isOpen(x)) continue; var y = headF(c, x, m); hi = Math.max(hi, y); lo = Math.min(lo, y); }
+    $("q-hi").textContent = isOpen(m) ? hi.toFixed(1) + "%" : "–";
+    $("q-lo").textContent = isOpen(m) ? lo.toFixed(1) + "%" : "–";
+    $("q-in").textContent = Math.round(fl.inn) + " " + t.perMin;
+    $("q-out").textContent = Math.round(fl.out) + " " + t.perMin;
+  }
+
+  // ---------- Colors for canvas ----------
+  var COL = {};
+  function readColors() {
+    var cs = getComputedStyle(document.documentElement);
+    ["series", "accent", "good", "warn", "crit", "ink", "ink-2", "muted", "line", "panel", "bg", "grid"].forEach(function (k) { COL[k] = cs.getPropertyValue("--" + k).trim(); });
+  }
+  function rgba(hex, a) {
+    if (!hex || hex[0] !== "#") return hex;
+    var h = hex.length === 4 ? "#" + hex[1] + hex[1] + hex[2] + hex[2] + hex[3] + hex[3] : hex;
+    return "rgba(" + parseInt(h.substr(1, 2), 16) + "," + parseInt(h.substr(3, 2), 16) + "," + parseInt(h.substr(5, 2), 16) + "," + a + ")";
+  }
+  var REDUCED = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+  var DPR = Math.min(2, window.devicePixelRatio || 1);
+
+  // ---------- Flow canvas ----------
+  var fc = $("flow"), fx = fc.getContext("2d"), FW = 0, FH = 0, parts = [], acc = {}, nodes = [], wavePh = 0, hoverId = null;
+  var sc = $("spark"), sx = sc.getContext("2d"), SW = 0, SH = 0;
+  function sizeCanvases() {
+    var vw = fc.parentElement.clientWidth, firstSize = !FW; FW = Math.max(840, vw); FH = Math.round(FW * .74); fc.style.width = FW + "px"; if (firstSize && vw) fc.parentElement.scrollLeft = (FW - vw) / 2;
+    fc.style.height = FH + "px"; fc.width = FW * DPR; fc.height = FH * DPR; fx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    SW = sc.clientWidth || sc.parentElement.clientWidth; SH = 190; if (!SW) return;
+    sc.width = SW * DPR; sc.height = SH * DPR; sx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  }
+  var ISO = { ox: 0, oy: 0, A: 0, B: 0 };
+  function isoSetup() {
+    var A = Math.max(120, Math.min((FW - 80) / 2, (FH - 150) / 1.12));
+    ISO.A = A; ISO.B = A * .56; ISO.ox = FW / 2; ISO.oy = Math.max(64, (FH - 2 * ISO.B) / 2 + 14);
+  }
+  function IP(u, v) { return [ISO.ox + (u - v) * ISO.A, ISO.oy + (u + v) * ISO.B]; }
+  function P(nx, ny) {
+    var sx = (nx - .5) * 1.32, sy = (ny - .5) * .92, d = Math.abs(sx) + Math.abs(2 * sy);
+    if (d > .86) { sx *= .86 / d; sy *= .86 / d; }
+    return [ISO.ox + sx * ISO.A, ISO.oy + ISO.B + sy * 2 * ISO.B];
+  }
+  function tint(hex, k) { var c = hx(hex); return "rgb(" + c.map(function (v) { return Math.round(k >= 0 ? v + (255 - v) * k : v * (1 + k)); }).join(",") + ")"; }
+  function block(ctx, x, y, s, h, top, left, right) {
+    if (h <= 0) return;
+    ctx.beginPath(); ctx.moveTo(x - s, y); ctx.lineTo(x, y + s / 2); ctx.lineTo(x, y + s / 2 - h); ctx.lineTo(x - s, y - h); ctx.closePath(); ctx.fillStyle = left; ctx.fill();
+    ctx.beginPath(); ctx.moveTo(x, y + s / 2); ctx.lineTo(x + s, y); ctx.lineTo(x + s, y - h); ctx.lineTo(x, y + s / 2 - h); ctx.closePath(); ctx.fillStyle = right; ctx.fill();
+    if (top) { ctx.beginPath(); ctx.moveTo(x, y - h - s / 2); ctx.lineTo(x + s, y - h); ctx.lineTo(x, y - h + s / 2); ctx.lineTo(x - s, y - h); ctx.closePath(); ctx.fillStyle = top; ctx.fill(); }
+  }
+  function ctrlPt(a, b, k) {
+    var mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2, dx = b[0] - a[0], dy = b[1] - a[1], len = Math.sqrt(dx * dx + dy * dy) || 1;
+    return [mx - dy / len * len * k, my + dx / len * len * k];
+  }
+  function bez(a, c, b, t) { var u = 1 - t; return [u * u * a[0] + 2 * u * t * c[0] + t * t * b[0], u * u * a[1] + 2 * u * t * c[1] + t * t * b[1]]; }
+  function bezN(a, c, b, t) { var dx = 2 * (1 - t) * (c[0] - a[0]) + 2 * t * (b[0] - c[0]), dy = 2 * (1 - t) * (c[1] - a[1]) + 2 * t * (b[1] - c[1]), l = Math.sqrt(dx * dx + dy * dy) || 1; return [-dy / l, dx / l]; }
+
+  function drawFlow(dt) {
+    if (!FW) return;
+    var t = L(), m = tNow(), lay = LAYOUT[state.school], ctx = fx, FONT = getComputedStyle(document.body).fontFamily;
+    ctx.clearRect(0, 0, FW, FH);
+    wavePh += REDUCED ? 0 : dt * 2.2;
+    isoSetup();
+    var A = ISO.A, T = A * .055;
+    // Sky: soft sun and drifting cubes
+    ctx.beginPath(); ctx.arc(FW * .84, FH * .2, Math.min(70, A * .12), 0, 6.283); ctx.fillStyle = "rgba(255,255,255,.42)"; ctx.fill();
+    [[.1, .3, .022], [.9, .66, .03], [.16, .84, .016], [.8, .1, .014]].forEach(function (cb, i) {
+      var bob = REDUCED ? 0 : Math.sin(wavePh * .35 + i * 1.7) * 5, sz = A * cb[2];
+      block(ctx, FW * cb[0], FH * cb[1] + bob, sz, sz * 1.15, "#fff4ec", "#efc6b6", "#cfa3b2");
+    });
+    // Floating island: top plane, two visible sides
+    var c00 = IP(0, 0), c10 = IP(1, 0), c11 = IP(1, 1), c01 = IP(0, 1);
+    ctx.beginPath(); ctx.moveTo(c01[0], c01[1]); ctx.lineTo(c11[0], c11[1]); ctx.lineTo(c11[0], c11[1] + T); ctx.lineTo(c01[0], c01[1] + T); ctx.closePath(); ctx.fillStyle = "#eab6a3"; ctx.fill();
+    ctx.beginPath(); ctx.moveTo(c11[0], c11[1]); ctx.lineTo(c10[0], c10[1]); ctx.lineTo(c10[0], c10[1] + T); ctx.lineTo(c11[0], c11[1] + T); ctx.closePath(); ctx.fillStyle = "#c896a8"; ctx.fill();
+    var tg = ctx.createLinearGradient(0, c00[1], 0, c11[1]); tg.addColorStop(0, "#fff6ef"); tg.addColorStop(1, "#f4dcd6");
+    ctx.beginPath(); ctx.moveTo(c00[0], c00[1]); ctx.lineTo(c10[0], c10[1]); ctx.lineTo(c11[0], c11[1]); ctx.lineTo(c01[0], c01[1]); ctx.closePath(); ctx.fillStyle = tg; ctx.fill();
+    ctx.strokeStyle = "rgba(214,176,176,.35)"; ctx.lineWidth = 1;
+    for (var gi = 1; gi < 10; gi++) {
+      var a1 = IP(gi / 10, 0), a2 = IP(gi / 10, 1), b1 = IP(0, gi / 10), b2 = IP(1, gi / 10);
+      ctx.beginPath(); ctx.moveTo(a1[0], a1[1]); ctx.lineTo(a2[0], a2[1]); ctx.moveTo(b1[0], b1[1]); ctx.lineTo(b2[0], b2[1]); ctx.stroke();
+    }
+    nodes = [];
+    var linksDrawn = [];
+    list().forEach(function (c) {
+      var cp = P(lay.pos[c.id][0], lay.pos[c.id][1]), fl = flows(c, m);
+      lay.links[c.id].forEach(function (lk, li) {
+        var s = lay.src[lk[0]], sp = P(s.x, s.y), w = lk[1];
+        var ctl = ctrlPt(sp, cp, (li % 2 ? -.12 : .12));
+        var vol = (fl.inn + fl.out) * w;
+        linksDrawn.push({ sp: sp, cp: cp, ctl: ctl, vol: vol });
+        if (!REDUCED && isOpen(m)) {
+          var kIn = c.id + lk[0] + "i", kOut = c.id + lk[0] + "o";
+          acc[kIn] = (acc[kIn] || 0) + fl.inn * w * .11 * dt;
+          acc[kOut] = (acc[kOut] || 0) + fl.out * w * .11 * dt;
+          while (acc[kIn] >= 1 && parts.length < 900) { acc[kIn] -= 1; parts.push({ a: sp, c: ctl, b: cp, t: 0, sp: 1 / (2.2 + Math.random() * 1.4), off: (Math.random() - .5) * 8, k: 0 }); }
+          while (acc[kOut] >= 1 && parts.length < 900) { acc[kOut] -= 1; parts.push({ a: cp, c: ctl, b: sp, t: 0, sp: 1 / (2.4 + Math.random() * 1.4), off: (Math.random() - .5) * 8, k: 1 }); }
+          if (acc[kIn] > 3) acc[kIn] = 3; if (acc[kOut] > 3) acc[kOut] = 3;
+        }
+      });
+    });
+    // Walkways: width follows volume
+    linksDrawn.forEach(function (l) {
+      var lw = 3 + Math.min(14, l.vol * .06);
+      ctx.lineCap = "round";
+      ctx.beginPath(); ctx.moveTo(l.sp[0], l.sp[1] + 2); ctx.quadraticCurveTo(l.ctl[0], l.ctl[1] + 2, l.cp[0], l.cp[1] + 2);
+      ctx.strokeStyle = "rgba(180,130,140,.22)"; ctx.lineWidth = lw; ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(l.sp[0], l.sp[1]); ctx.quadraticCurveTo(l.ctl[0], l.ctl[1], l.cp[0], l.cp[1]);
+      ctx.strokeStyle = "rgba(255,255,255,.85)"; ctx.lineWidth = lw; ctx.stroke();
+    });
+    // Walkers
+    for (var i = parts.length - 1; i >= 0; i--) {
+      var p = parts[i]; p.t += p.sp * dt;
+      if (p.t >= 1) { parts.splice(i, 1); continue; }
+      var q = bez(p.a, p.c, p.b, p.t), n = bezN(p.a, p.c, p.b, p.t), o = p.off * Math.sin(Math.PI * p.t);
+      var x = q[0] + n[0] * o, y = q[1] + n[1] * o, al = Math.min(1, Math.sin(Math.PI * p.t) * 1.8);
+      ctx.beginPath(); ctx.arc(x, y - 2, 2.6, 0, 6.283);
+      ctx.fillStyle = rgba(p.k ? COL.accent : COL.series, .9 * al); ctx.fill();
+    }
+    // Objects, back to front
+    var objs = [];
+    Object.keys(lay.src).forEach(function (k) { var sp = P(lay.src[k].x, lay.src[k].y); objs.push({ y: sp[1], src: lay.src[k], p: sp }); });
+    list().forEach(function (c) { var cp = P(lay.pos[c.id][0], lay.pos[c.id][1]); objs.push({ y: cp[1], c: c, p: cp }); });
+    objs.sort(function (a, b) { return a.y - b.y; });
+    ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    objs.forEach(function (ob) {
+      var x = ob.p[0], y = ob.p[1];
+      if (ob.src) {
+        var s2 = Math.max(7, A * .028);
+        block(ctx, x, y, s2, s2 * .35, "#ffffff", "#ecd3dc", "#cfb4c8");
+        ctx.font = "500 " + (A < 260 ? 10 : 12) + "px " + FONT; ctx.fillStyle = COL["ink-2"];
+        ctx.fillText(ob.src[state.lang], x, y + s2 / 2 + 13);
+        return;
+      }
+      var c = ob.c, k = Math.sqrt(c.cap / 900), s = A * (.04 + .024 * k), h = A * (.06 + .075 * k);
+      var open = isOpen(m), f = open ? headF(c, m, m) : 100, oc = open ? 1 - f / 100 : 0, stt = status(Math.round(f), m);
+      var col = stt === "ok" ? COL.good : stt === "mid" ? COL.warn : stt === "bad" ? COL.crit : COL.muted;
+      var sel = c.id === state.cid, hov = hoverId === c.id;
+      // ground ring under the selected / hovered tower
+      if (sel || hov) {
+        var rr = s * (1.55 + (sel && !REDUCED ? .12 * Math.sin(wavePh * 1.4) : 0));
+        ctx.beginPath(); ctx.moveTo(x, y - rr / 2); ctx.lineTo(x + rr, y); ctx.lineTo(x, y + rr / 2); ctx.lineTo(x - rr, y); ctx.closePath();
+        ctx.fillStyle = sel ? rgba(COL.accent, .18) : "rgba(61,44,70,.08)"; ctx.fill();
+        ctx.strokeStyle = sel ? COL.accent : COL["ink-2"]; ctx.lineWidth = 1.4; ctx.stroke();
+      }
+      // shadow on the plane
+      ctx.beginPath(); ctx.moveTo(x, y + s / 2); ctx.lineTo(x + s * 1.9, y - s * .1); ctx.lineTo(x + s * 1.2, y - s * .45); ctx.lineTo(x + s, y); ctx.closePath(); ctx.fillStyle = "rgba(150,100,120,.12)"; ctx.fill();
+      // occupied part (coloured) + free part (pale)
+      var hf = h * oc;
+      block(ctx, x, y, s, hf, null, tint(col, .12), tint(col, -.18));
+      block(ctx, x, y - hf, s, h - hf, "#fff7f1", "#f4ddd1", "#dcb4b4");
+      if (hf > 0 && hf < h) { ctx.beginPath(); ctx.moveTo(x - s, y - hf); ctx.lineTo(x, y + s / 2 - hf); ctx.lineTo(x + s, y - hf); ctx.strokeStyle = "rgba(255,255,255,.75)"; ctx.lineWidth = 1.2; ctx.stroke(); }
+      // arched doorway on the left face
+      var dh = Math.min(h * .34, s * .9), t1 = .38, t2 = .66, d1 = [x - s + s * t1, y + s / 2 * t1], d2 = [x - s + s * t2, y + s / 2 * t2];
+      ctx.beginPath(); ctx.moveTo(d1[0], d1[1]); ctx.lineTo(d1[0], d1[1] - dh * .7);
+      ctx.quadraticCurveTo((d1[0] + d2[0]) / 2, (d1[1] + d2[1]) / 2 - dh * 1.25, d2[0], d2[1] - dh * .7); ctx.lineTo(d2[0], d2[1]); ctx.closePath();
+      ctx.fillStyle = "rgba(61,44,70,.72)"; ctx.fill();
+      // window slits on the right face
+      for (var wi = 0; wi < 2; wi++) {
+        var tt = .35 + wi * .3, wx = x + s * tt, wy = y + s / 2 * (1 - tt) - h * .72;
+        ctx.beginPath(); ctx.moveTo(wx, wy); ctx.lineTo(wx, wy + h * .16); ctx.strokeStyle = "rgba(61,44,70,.35)"; ctx.lineWidth = 2; ctx.stroke();
+      }
+      var topY = y - h - s / 2;
+      // flag on the selected tower
+      if (sel) {
+        var wave = REDUCED ? 0 : Math.sin(wavePh * 1.6) * 2;
+        ctx.beginPath(); ctx.moveTo(x, y - h); ctx.lineTo(x, y - h - s * 1.1); ctx.strokeStyle = COL.ink; ctx.lineWidth = 1.5; ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(x, y - h - s * 1.1); ctx.lineTo(x + s * .7, y - h - s * .95 + wave); ctx.lineTo(x, y - h - s * .8); ctx.closePath(); ctx.fillStyle = COL.accent; ctx.fill();
+        topY = y - h - s * 1.1;
+      }
+      ctx.fillStyle = COL.ink; ctx.font = "300 " + Math.max(13, Math.round(s * .62)) + "px " + FONT;
+      ctx.fillText(open ? Math.round(f) + "%" : "–", x - (sel ? s * .55 : 0), topY - 12);
+      ctx.font = (sel ? "600 " : "500 ") + (A < 260 ? 10.5 : 12.5) + "px " + FONT; ctx.fillStyle = sel ? COL.accent : COL.ink;
+      ctx.lineWidth = 4; ctx.strokeStyle = "rgba(255,247,241,.85)"; var nm = cn(c);
+      ctx.strokeText(nm, x, y + s / 2 + 15); ctx.fillText(nm, x, y + s / 2 + 15);
+      nodes.push({ c: c, x0: x - s - 6, x1: x + s + 6, y0: topY - 26, y1: y + s / 2 + 24 });
+    });
+    // Clock + phase
+    ctx.textAlign = "left"; ctx.textBaseline = "alphabetic"; ctx.fillStyle = COL.ink;
+    ctx.font = "300 26px " + FONT;
+    ctx.fillText(state.live ? sgNow().label.slice(0, 5) : hhmm(m), 18, 38);
+    ctx.font = "600 12px " + FONT; ctx.fillStyle = COL.accent;
+    ctx.fillText(t.phase[phaseOf(m)] + (state.playing ? "  ·  " + t.speed(state.speed / 5) : ""), 18, 58);
+    // Legend
+    ctx.textAlign = "right"; ctx.fillStyle = COL["ink-2"]; ctx.font = "500 12px " + FONT;
+    var lx = FW - 18;
+    ctx.fillText(t.outLbl, lx, 30); var w2 = ctx.measureText(t.outLbl).width;
+    ctx.beginPath(); ctx.arc(lx - w2 - 8, 26, 4, 0, 6.283); ctx.fillStyle = COL.accent; ctx.fill();
+    ctx.fillStyle = COL["ink-2"]; var lx2 = lx - w2 - 22; ctx.fillText(t.inLbl, lx2, 30); var w3 = ctx.measureText(t.inLbl).width;
+    ctx.beginPath(); ctx.arc(lx2 - w3 - 8, 26, 4, 0, 6.283); ctx.fillStyle = COL.series; ctx.fill();
+  }
+  function roundRect(ctx, x, y, w, h, r) { ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); }
+
+  function canteenAt(e) {
+    var b = fc.getBoundingClientRect(), x = (e.clientX - b.left) * FW / b.width, y = (e.clientY - b.top) * FH / b.height;
+    for (var i = nodes.length - 1; i >= 0; i--) { var n = nodes[i]; if (x >= n.x0 && x <= n.x1 && y >= n.y0 && y <= n.y1) return n.c; }
+    return null;
+  }
+  fc.addEventListener("mousemove", function (e) {
+    var c = canteenAt(e), t = L(), m = tNow();
+    hoverId = c ? c.id : null; fc.style.cursor = c ? "pointer" : "default";
+    if (!c) { hideTip(); return; }
+    var fl = flows(c, m);
+    showTip("<b>" + cn(c) + '</b><div class="r"><span>' + t.lgCurve + "</span><span>" + (isOpen(m) ? freePct(c, m, state.live) + "%" : t.st.closed) + '</span></div><div class="r"><span>' + t.inLbl + "</span><span>" + Math.round(fl.inn) + " " + t.perMin + '</span></div><div class="r"><span>' + t.outLbl + "</span><span>" + Math.round(fl.out) + " " + t.perMin + "</span></div>", e.clientX, e.clientY);
+  });
+  fc.addEventListener("mouseleave", function () { hoverId = null; hideTip(); });
+  fc.addEventListener("click", function (e) {
+    var c = canteenAt(e); if (!c) return;
+    openDrawer(c.id);
+  });
+
+  // ---------- Stock-style chart ----------
+  function drawSpark(now) {
+    if (!SW) return;
+    var ctx = sx, c = cur(), m = tNow(), t = L();
+    ctx.clearRect(0, 0, SW, SH);
+    var ml = 34, mr = 58, mt = 10, mb = 22, pts = [], fut = [];
+    for (var x = m - 30; x <= m + .001; x += .25) if (isOpen(x)) pts.push([x, headF(c, x, m)]);
+    if (isOpen(m)) { var nv = headF(c, m, m); for (var xf = m; xf <= m + 15.001; xf += .5) if (isOpen(xf)) fut.push([xf, fcast(c, xf, m, nv), bandW(xf - m)]); }
+    if (pts.length < 2) {
+      ctx.fillStyle = COL.muted; ctx.font = "500 13px " + getComputedStyle(document.body).fontFamily; ctx.textAlign = "center";
+      ctx.fillText(t.st.closed, SW / 2, SH / 2); return;
+    }
+    var lo = Infinity, hi = -Infinity; pts.forEach(function (p) { lo = Math.min(lo, p[1]); hi = Math.max(hi, p[1]); });
+    fut.forEach(function (p) { lo = Math.min(lo, p[1] - p[2]); hi = Math.max(hi, p[1] + p[2]); });
+    var mid = (lo + hi) / 2, span = Math.max(8, (hi - lo) * 1.25); lo = Math.max(0, mid - span / 2); hi = Math.min(100, lo + span);
+    var X = function (v) { return ml + (v - (m - 30)) / 45 * (SW - ml - mr); }, Y = function (v) { return mt + (1 - (Math.max(lo, Math.min(hi, v)) - lo) / (hi - lo)) * (SH - mt - mb); };
+    var ref = freeF(c, m - 15, false), last = pts[pts.length - 1][1], up = last >= ref, col = up ? COL.good : COL.crit;
+    ctx.strokeStyle = COL.grid; ctx.lineWidth = 1; ctx.fillStyle = COL.muted; ctx.font = "500 11px " + getComputedStyle(document.body).fontFamily;
+    ctx.textAlign = "right"; ctx.textBaseline = "middle";
+    [0, .5, 1].forEach(function (f) { var v = lo + (hi - lo) * f, y = Y(v); ctx.beginPath(); ctx.moveTo(ml, y); ctx.lineTo(SW - mr, y); ctx.stroke(); ctx.fillText(v.toFixed(0) + "%", ml - 6, y); });
+    ctx.textAlign = "center"; ctx.textBaseline = "alphabetic";
+    [m - 30, m - 15, m].forEach(function (v) { ctx.fillText(hhmm(v), X(v), SH - 6); });
+    ctx.fillStyle = COL.accent; ctx.fillText("+15", X(m + 15) - 8, SH - 6); ctx.fillStyle = COL.muted;
+    if (fut.length > 1) {
+      ctx.beginPath();
+      fut.forEach(function (p, i) { var px = X(p[0]), py = Y(p[1] + p[2]); if (i) ctx.lineTo(px, py); else ctx.moveTo(px, py); });
+      for (var k = fut.length - 1; k >= 0; k--) ctx.lineTo(X(fut[k][0]), Y(fut[k][1] - fut[k][2]));
+      ctx.closePath(); ctx.fillStyle = rgba(COL.series, .14); ctx.fill();
+      ctx.beginPath(); fut.forEach(function (p, i) { var px = X(p[0]), py = Y(p[1]); if (i) ctx.lineTo(px, py); else ctx.moveTo(px, py); });
+      ctx.setLineDash([5, 4]); ctx.strokeStyle = COL.series; ctx.lineWidth = 2; ctx.stroke(); ctx.setLineDash([]);
+      ctx.strokeStyle = COL.grid; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(X(m), mt); ctx.lineTo(X(m), SH - mb); ctx.stroke();
+    }
+    // reference line at 15 minutes ago
+    ctx.setLineDash([3, 3]); ctx.strokeStyle = COL.muted; ctx.beginPath(); ctx.moveTo(ml, Y(ref)); ctx.lineTo(SW - mr, Y(ref)); ctx.stroke(); ctx.setLineDash([]);
+    // area
+    var g = ctx.createLinearGradient(0, mt, 0, SH - mb); g.addColorStop(0, rgba(col, .28)); g.addColorStop(1, rgba(col, 0));
+    ctx.beginPath(); pts.forEach(function (p, i) { var px = X(p[0]), py = Y(p[1]); if (i) ctx.lineTo(px, py); else ctx.moveTo(px, py); });
+    ctx.lineTo(X(pts[pts.length - 1][0]), SH - mb); ctx.lineTo(X(pts[0][0]), SH - mb); ctx.closePath(); ctx.fillStyle = g; ctx.fill();
+    ctx.beginPath(); pts.forEach(function (p, i) { var px = X(p[0]), py = Y(p[1]); if (i) ctx.lineTo(px, py); else ctx.moveTo(px, py); });
+    ctx.shadowColor = col; ctx.shadowBlur = 10; ctx.strokeStyle = col; ctx.lineWidth = 2; ctx.lineJoin = "round"; ctx.stroke(); ctx.shadowBlur = 0;
+    // head: pulse + price tag
+    var hx = X(pts[pts.length - 1][0]), hy = Y(last), ph = REDUCED ? 0 : (now % 1400) / 1400;
+    ctx.beginPath(); ctx.arc(hx, hy, 4 + ph * 10, 0, 6.283); ctx.fillStyle = rgba(col, .35 * (1 - ph)); ctx.fill();
+    ctx.beginPath(); ctx.arc(hx, hy, 4, 0, 6.283); ctx.fillStyle = col; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = COL.panel; ctx.stroke();
+    ctx.setLineDash([2, 3]); ctx.strokeStyle = rgba(col, .7); ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(hx, hy); ctx.lineTo(SW - mr + 4, hy); ctx.stroke(); ctx.setLineDash([]);
+    ctx.fillStyle = col; roundRect(ctx, SW - mr + 4, hy - 10, mr - 6, 20, 4); ctx.fill();
+    ctx.fillStyle = "#ffffff"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.font = "600 12px " + getComputedStyle(document.querySelector(".q-val")).fontFamily;
+    ctx.fillText(last.toFixed(1) + "%", SW - mr + 4 + (mr - 6) / 2, hy + .5);
+  }
+
+  // ---------- Animation loop ----------
+  var lastFrame = performance.now(), lastDom = 0;
+  function frame(now) {
+    var dt = Math.min(.1, (now - lastFrame) / 1000); lastFrame = now;
+    if (state.playing) {
+      state.preview += dt * state.speed;
+      if (state.preview >= CLOSE) { state.preview = CLOSE; state.playing = false; renderAll(); }
+      else if (now - lastDom > 160) { track(hhmm(state.preview), false); renderAll(); lastDom = now; }
+    }
+    drawFlow(dt); drawSpark(now);
+    requestAnimationFrame(frame);
+  }
+  function fitDevice() {
+    var d = $("device"); if (!d) return;
+    if (window.innerWidth <= 520) { d.style.transform = ""; return; }
+    var k = Math.min(1, (window.innerHeight - 24) / 868, (window.innerWidth - 24) / 414);
+    d.style.transform = k < 1 ? "scale(" + k.toFixed(3) + ")" : "";
+  }
+  window.addEventListener("resize", function () { fitDevice(); sizeCanvases(); });
+  fitDevice();
+
+
+  // ---------- Canteen detail (entrance) ----------
+  var drawer = { open: false, tab: "overview", key: "", lay: null, rKey: "", last: null };
+  function openDrawer(cid) {
+    var c = list().filter(function (x) { return x.id === cid; })[0]; if (!c) return;
+    state.cid = cid; if (!c.stalls.some(function (s) { return s.k === state.stall; })) state.stall = c.stalls[0].k;
+    drawer.open = true; drawer.tab = "overview"; drawer.last = document.activeElement;
+    $("ovl").hidden = false;
+    hideTip(); renderAll(); sizeCanvases(); $("ovl").querySelector(".d-body").scrollTop = 0; $("d-close").focus();
+  }
+  function closeDrawer() {
+    drawer.open = false; $("ovl").hidden = true; closeApplePay();
+    if (drawer.last && drawer.last.focus) drawer.last.focus();
+  }
+  function rng(seed) { return function () { seed |= 0; seed = seed + 0x6D2B79F5 | 0; var t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+  function buildFloor(c) {
+    var t = L(), svg = $("floor"), R = rng(c.cap * 7 + c.id.length * 131);
+    svg.innerHTML = "";
+    var disp = Math.round(Math.max(96, Math.min(216, c.cap / 3))), cols = 10, W = 960, cellW = (W - 80) / cols, rowH = 62, y0 = 214;
+    var tables = [], seats = [], made = 0, row = 0;
+    while (made < disp) {
+      var per = row % 2 === 0 ? 6 : 4;
+      for (var col = 0; col < cols && made < disp; col++) {
+        var n = Math.min(per, disp - made), tw = per === 6 ? 56 : 38, th = 18;
+        var tb = { id: String.fromCharCode(65 + row) + (col + 1), x: 40 + col * cellW + cellW / 2, y: y0 + row * rowH, w: tw, h: th, row: row, col: col, r: R(), ph: R() * 6.283, seats: [] };
+        tables.push(tb);
+        var half = Math.ceil(n / 2);
+        for (var k = 0; k < n; k++) {
+          var top = k < half, idx = top ? k : k - half, cnt = top ? half : n - half;
+          var st = { x: tb.x - tw / 2 + (idx + .5) * tw / cnt, y: top ? tb.y - th / 2 - 9 : tb.y + th / 2 + 9, t: tb, r: R() };
+          tb.seats.push(st); seats.push(st);
+        }
+        made += n;
+      }
+      row++;
+    }
+    var rows = row, H = y0 + (rows - 1) * rowH + 70;
+    tables.forEach(function (tb) {
+      tb.pref = .5 * (1 - tb.row / Math.max(1, rows - 1)) + (c.aircon && tb.col < cols / 2 ? .22 : 0) + .22 * tb.r + (Math.abs(tb.col - (cols - 1) / 2) < 2 ? .06 : 0);
+    });
+    svg.setAttribute("viewBox", "0 0 " + W + " " + H);
+    el("rect", { "class": "wall", x: 14, y: 10, width: W - 28, height: H - 20, rx: 10 }, svg);
+    if (c.aircon) {
+      el("rect", { "class": "zone", x: 22, y: y0 - 34, width: (W - 44) / 2, height: H - y0 + 12, rx: 8 }, svg);
+      txt("text", { "class": "zlabel", x: 32, y: y0 - 18 }, svg, t.aircon);
+    }
+    // Stall counters along the top wall, with room for queues below each one
+    var ns = c.stalls.length, sw = (W - 80) / ns, stallEls = [];
+    c.stalls.forEach(function (s, i) {
+      var sx = 40 + i * sw + 6, w = sw - 12;
+      el("rect", { "class": "counter", x: sx, y: 20, width: w, height: 30, rx: 6 }, svg);
+      txt("text", { "class": "counter-label", x: sx + w / 2, y: 39, "text-anchor": "middle" }, svg, sname(s.k));
+      stallEls.push({ s: s, g: el("g", {}, svg), cx: sx + w / 2 });
+    });
+    // Entrances on the bottom wall
+    [W * .2, W * .8].forEach(function (ex) {
+      el("line", { "class": "door", x1: ex - 30, x2: ex + 30, y1: H - 10, y2: H - 10 }, svg);
+      txt("text", { "class": "zlabel", x: ex, y: H - 18, "text-anchor": "middle" }, svg, t.entrance + " ↑");
+    });
+    tables.forEach(function (tb) {
+      tb.el = el("rect", { "class": "tbl-r", x: tb.x - tb.w / 2, y: tb.y - tb.h / 2, width: tb.w, height: tb.h, rx: 4 }, svg);
+      tb.seats.forEach(function (st) { st.el = el("rect", { "class": "seat free", x: st.x - 5, y: st.y - 5, width: 10, height: 10, rx: 3 }, svg); });
+    });
+    var tag = el("g", { "class": "rec-tag", visibility: "hidden" }, svg);
+    var tagR = el("rect", { x: 0, y: 0, width: 10, height: 18, rx: 4 }, tag), tagT = txt("text", { x: 0, y: 13, "text-anchor": "middle" }, tag, "");
+    drawer.lay = { tables: tables, seats: seats, disp: disp, stallEls: stallEls, tag: tag, tagR: tagR, tagT: tagT, rows: rows, scale: Math.round(c.cap / disp * 10) / 10 };
+  }
+  function updateFloor(c, m) {
+    var t = L(), lay = drawer.lay, open = isOpen(m);
+    var f = open ? headF(c, m, m) : 100, K = Math.round(lay.disp * (1 - f / 100));
+    var scored = lay.seats.map(function (st) {
+      var tb = st.t; return { st: st, v: tb.pref + .34 * Math.sin(m / (12 + tb.r * 18) + tb.ph) + .1 * st.r };
+    }).sort(function (a, b) { return b.v - a.v; });
+    scored.forEach(function (o, i) { var taken = i < K; o.st.taken = taken; o.st.el.setAttribute("class", "seat " + (taken ? "taken" : "free")); });
+    var best = null, zones = [0, 0, 0], zcount = [0, 0, 0];
+    lay.tables.forEach(function (tb) {
+      var free = tb.seats.filter(function (st) { return !st.taken; }).length;
+      var z = tb.row < lay.rows / 3 ? 0 : tb.row < lay.rows * 2 / 3 ? 1 : 2; zones[z] += free; zcount[z] += tb.seats.length;
+      tb.el.setAttribute("class", "tbl-r");
+      if (free >= 2 && (!best || free > best.free || (free === best.free && tb.row < best.tb.row))) best = { tb: tb, free: free };
+    });
+    if (best && open) {
+      best.tb.el.setAttribute("class", "tbl-r rec");
+      var label = best.tb.id + " · " + best.free;
+      lay.tagT.textContent = label; var w = label.length * 7 + 14;
+      lay.tagR.setAttribute("width", w); lay.tagR.setAttribute("x", -w / 2); lay.tagT.setAttribute("x", 0);
+      lay.tag.setAttribute("transform", "translate(" + best.tb.x + "," + (best.tb.y - best.tb.h / 2 - 40) + ")");
+      lay.tag.setAttribute("visibility", "visible");
+    } else lay.tag.setAttribute("visibility", "hidden");
+    // Queues drawn as people in front of each counter
+    lay.stallEls.forEach(function (se) {
+      se.g.innerHTML = "";
+      if (!open) return;
+      var ppl = Math.round(queue(c, se.s, m, state.live) * 1.6), shown = Math.min(ppl, 22);
+      for (var i = 0; i < shown; i++) {
+        var colI = i % 2, rowI = Math.floor(i / 2);
+        el("circle", { "class": "qdot", cx: se.cx - 5 + colI * 10, cy: 62 + rowI * 9.5, r: 3.4 }, se.g);
+      }
+      if (ppl > shown) txt("text", { "class": "qmore", x: se.cx, y: 62 + 11 * 9.5 + 4, "text-anchor": "middle" }, se.g, "+" + (ppl - shown));
+    });
+    var freeShown = lay.disp - K, zi = zcount.map(function (n, i) { return n ? zones[i] / n : 0; });
+    var zb = zi.indexOf(Math.max.apply(null, zi)), zname = [t.zoneFront, t.zoneMid, t.zoneBack][zb];
+    $("seat-sum").innerHTML = "<span>" + t.seatFree(open ? freeShown : 0, lay.disp) + "</span><span>" + (open && best ? t.seatRec(best.tb.id, best.free) : (open ? t.seatNoRec : t.st.closed)) + "</span>" + (open ? "<span>" + t.seatBest(zname) + "</span>" : "") + '<span class="fine">' + t.seatScale(lay.scale) + "</span>";
+    $("floor-legend").innerHTML = '<span><i style="background:var(--panel);border:1.6px solid var(--good)"></i>' + t.lgFreeSeat + '</span><span><i style="background:var(--muted)"></i>' + t.lgTaken + '</span><span><i style="border:2px dashed var(--accent)"></i>' + t.lgRecT + '</span><span><i style="background:var(--accent);border-radius:999px"></i>' + t.lgQueueDot + "</span>";
+  }
+  function renderQueuePanel(c, m) {
+    var t = L(), grid = $("qgrid"); grid.innerHTML = "";
+    var rows = c.stalls.map(function (s) { return { s: s, q: queue(c, s, m, state.live), q15: queue(c, s, m + 15, false) }; }).sort(function (a, b) { return b.q - a.q; });
+    rows.forEach(function (r) {
+      var best = null;
+      for (var x = Math.ceil(m / 5) * 5; x <= m + 120; x += 5) { if (!isOpen(x)) continue; var qv = queue(c, r.s, x, false); if (!best || qv < best.q) best = { x: x, q: qv }; }
+      var card = document.createElement("div"); card.className = "qcard";
+      var stt = !isOpen(m) ? "closed" : r.q <= 5 ? "ok" : r.q <= 12 ? "mid" : "bad";
+      card.innerHTML = '<div class="top"><span class="nm">' + sname(r.s.k) + '</span><span class="pill ' + stt + '">' + ICON[stt] + " " + t.st[stt] + '</span></div>' +
+        '<div class="big">' + (isOpen(m) ? r.q + ' <span style="font-size:14px;font-weight:500;color:var(--muted)">' + t.min + "</span>" : "–") + "</div>" +
+        '<div class="meta"><span>' + (isOpen(m) ? t.qPeople(Math.round(r.q * 1.6)) : "") + "</span><span>" + (isOpen(m + 15) ? t.q15(r.q15) : "") + "</span><span>" + (best ? t.qBest(hhmm(best.x), best.q) : "") + "</span></div>";
+      var svg = document.createElementNS(NS, "svg"); svg.setAttribute("viewBox", "0 0 240 54"); card.appendChild(svg);
+      var past = [], fut = [], mx = 4;
+      for (var y = m - 30; y <= m + 15; y += 1) { if (!isOpen(y)) continue; var qq = queue(c, r.s, y, y <= m && state.live); mx = Math.max(mx, qq); (y <= m ? past : fut).push([y, qq]); }
+      if (past.length && fut.length) fut.unshift(past[past.length - 1]);
+      var X = function (v) { return 4 + (v - (m - 30)) / 45 * 232; }, Y = function (v) { return 48 - v / mx * 40; };
+      var pth = function (a) { return a.map(function (p, i) { return (i ? "L" : "M") + X(p[0]).toFixed(1) + "," + Y(p[1]).toFixed(1); }).join(""); };
+      el("line", { "class": "baseline", x1: 4, x2: 236, y1: 48, y2: 48 }, svg);
+      el("line", { "class": "gridline", x1: X(m), x2: X(m), y1: 4, y2: 48 }, svg);
+      if (past.length > 1) el("path", { "class": "qline", d: pth(past) }, svg);
+      if (fut.length > 1) el("path", { "class": "qline fc", d: pth(fut) }, svg);
+      grid.appendChild(card);
+    });
+    $("q-formula").textContent = t.qFormula;
+  }
+  var cart = { cid: "", items: {}, no: "", slot: "asap", pay: "paynow", card: { num: "", exp: "", cvv: "", name: "" }, done: null }, menuKey = "";
+  function cartReset(c) { cart.cid = c.id; cart.items = {}; cart.slot = "asap"; cart.done = null; cart.card = { num: "", exp: "", cvv: "", name: "" }; cart.no = c.id.slice(0, 2).toUpperCase() + "-" + String(1000 + Math.floor(Math.random() * 9000)); }
+  function renderMenu(c, m) {
+    var t = L();
+    if (cart.cid !== c.id) cartReset(c);
+    var key = state.school + c.id + state.lang;
+    if (menuKey !== key) {
+      menuKey = key;
+      var grid = $("menu-grid"); grid.innerHTML = "";
+      c.stalls.forEach(function (st) {
+        var card = document.createElement("div"); card.className = "mcard";
+        var h = '<div class="mh"><b>' + sname(st.k) + '</b><span class="mq" data-q="' + st.k + '"></span></div>';
+        (MENU[st.k] || []).forEach(function (d, i) {
+          var id = st.k + ":" + i;
+          h += '<div class="dish"><span>' + (state.lang === "zh" ? d[1] : d[0]) + '</span><span class="pr">' + money(price(c, d[2])) + '</span><span class="step"><button type="button" data-id="' + id + '" data-d="-1" aria-label="-">−</button><span data-n="' + id + '">0</span><button type="button" class="add" data-id="' + id + '" data-d="1" aria-label="+">+</button></span></div>';
+        });
+        card.innerHTML = h; grid.appendChild(card);
+      });
+      grid.onclick = function (e) {
+        var b = e.target.closest("button[data-id]"); if (!b) return;
+        if (cart.done) cartReset(c);
+        var id = b.dataset.id, n = (cart.items[id] || 0) + (+b.dataset.d);
+        if (n <= 0) delete cart.items[id]; else cart.items[id] = Math.min(9, n);
+        renderCart(c, tNow(), true);
+      };
+      $("menu-note").textContent = t.menuNote;
+      renderCart(c, m, true);
+    }
+    // live queue labels
+    document.querySelectorAll("#menu-grid [data-q]").forEach(function (el2) {
+      var st = c.stalls.filter(function (x) { return x.k === el2.dataset.q; })[0];
+      el2.textContent = isOpen(m) ? t.qShort(queue(c, st, m, state.live)) : t.st.closed;
+    });
+  }
+  function luhn(d) { var sum = 0, alt = false; for (var i = d.length - 1; i >= 0; i--) { var n = +d[i]; if (alt) { n *= 2; if (n > 9) n -= 9; } sum += n; alt = !alt; } return sum % 10 === 0; }
+  function cardBrand(d) { return /^4/.test(d) ? "VISA" : /^(5[1-5]|2[2-7])/.test(d) ? "MASTERCARD" : /^3[47]/.test(d) ? "AMEX" : ""; }
+  function fmtNum(v) { var d = v.replace(/\D/g, "").slice(0, 19); return d.replace(/(.{4})/g, "$1 ").trim(); }
+  function fmtExp(v) { var d = v.replace(/\D/g, "").slice(0, 4); return d.length > 2 ? d.slice(0, 2) + "/" + d.slice(2) : d; }
+  function cardErrors() {
+    var c2 = cart.card, d = c2.num.replace(/\D/g, ""), e = {}, now = new Date();
+    if (d.length < 13 || !luhn(d)) e.num = 1;
+    var mm = +c2.exp.slice(0, 2), yy = +c2.exp.slice(3, 5);
+    if (!/^\d\d\/\d\d$/.test(c2.exp) || mm < 1 || mm > 12 || (2000 + yy) * 12 + mm < now.getFullYear() * 12 + now.getMonth() + 1) e.exp = 1;
+    if (!/^\d{3,4}$/.test(c2.cvv)) e.cvv = 1;
+    if (!c2.name.trim()) e.name = 1;
+    return e;
+  }
+  var lastOrder = null;
+  function finishOrder() {
+    cart.done = lastOrder; cart.card = { num: "", exp: "", cvv: "", name: "" };
+    renderCart(cur(), tNow(), true);
+    var box = $("cart"); if (box && box.scrollIntoView) box.scrollIntoView({ block: "start", behavior: "smooth" });
+  }
+  var TICK = '<svg viewBox="0 0 30 30"><path d="M7 15.5l5.5 5.5L23.5 9.5" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  function renderCart(c, m, rebuildQr) {
+    var t = L(), box = $("cart"), ids = Object.keys(cart.items), bar = $("cartbar");
+    document.querySelectorAll("#menu-grid [data-n]").forEach(function (el2) {
+      var n = cart.done ? 0 : (cart.items[el2.dataset.n] || 0); el2.textContent = n;
+      el2.previousElementSibling.disabled = n === 0;
+    });
+    $("cb-go").textContent = t.cbGo;
+    if (cart.done) {
+      var o = cart.done; bar.hidden = true;
+      box.innerHTML = '<div class="done"><div class="tick">' + TICK + "</div><h4>" + t.doneT + '</h4><p class="fine">' + t.doneSub + '</p><div><div class="fine">' + t.doneNo + '</div><div class="big">' + o.no + "</div></div><ul>" + o.li + '</ul><div class="kv"><span>' + t.total + "</span><b>" + money(o.total) + '</b></div><div class="kv"><span>' + t.donePick + "</span><span>" + o.slot + '</span></div><div class="kv"><span>' + t.donePay + "</span><span>" + t.pays[o.pay] + '</span></div><button type="button" class="btn-ghost" id="cart-again">' + t.again + "</button></div>";
+      $("cart-again").onclick = function () { cartReset(c); renderCart(c, tNow(), true); var g = $("menu-grid"); if (g.scrollIntoView) g.scrollIntoView({ block: "start", behavior: "smooth" }); };
+      return;
+    }
+    if (!ids.length) { bar.hidden = true; box.innerHTML = "<h4>" + t.cartTitle + '</h4><div class="empty">' + t.cartEmpty + "</div>"; return; }
+    var total = 0, count = 0, lines = [], li = "", byStall = {}, ready = m;
+    ids.forEach(function (id) { var k = id.split(":")[0]; (byStall[k] = byStall[k] || []).push(id); });
+    var name = cn(c);
+    lines.push(t.qrHead, cart.no + " " + name);
+    c.stalls.forEach(function (st) {
+      if (!byStall[st.k]) return;
+      var qm = isOpen(m) ? queue(c, st, m, state.live) : 0, pick = cart.slot === "asap" ? hhmm(m + qm) : hhmm(+cart.slot); ready = Math.max(ready, m + qm);
+      var part = [];
+      byStall[st.k].forEach(function (id) {
+        var d = MENU[st.k][+id.split(":")[1]], n = cart.items[id], pv = price(c, d[2]) * n, dn = state.lang === "zh" ? d[1] : d[0];
+        total += pv; part.push(dn + " x" + n); count += n;
+        li += "<li><span>" + n + " × " + dn + "<small>" + sname(st.k) + " · " + t.pickup(pick) + "</small></span><span>" + money(pv) + "</span></li>";
+      });
+      lines.push(sname(st.k) + (cart.slot === "asap" ? " ~" + pick : "") + ": " + part.join(", "));
+    });
+    bar.hidden = false; $("cb-sum").textContent = t.cbSum(count, money(total));
+    var first = Math.ceil(ready / 5) * 5, slots = [], bestSl = null;
+    for (var x = first; x <= Math.min(m + 90, CLOSE); x += 5) { var fp = freePct(c, x, false); slots.push({ x: x, f: fp }); if (!bestSl || fp > bestSl.f) bestSl = { x: x, f: fp }; }
+    if (cart.slot !== "asap" && !slots.some(function (sl) { return String(sl.x) === cart.slot; })) cart.slot = "asap";
+    var slotLabel = cart.slot === "asap" ? t.asap(hhmm(ready)) : hhmm(+cart.slot);
+    lastOrder = { no: cart.no, li: li, total: total, slot: slotLabel, pay: cart.pay };
+    var opts = '<option value="asap"' + (cart.slot === "asap" ? " selected" : "") + ">" + t.asap(hhmm(ready)) + "</option>" + slots.map(function (sl) {
+      return '<option value="' + sl.x + '"' + (String(sl.x) === cart.slot ? " selected" : "") + ">" + hhmm(sl.x) + " · " + t.seatsAt(sl.f) + (bestSl && sl.x === bestSl.x ? " · ★ " + t.rec : "") + "</option>";
+    }).join("");
+    var hint = cart.slot === "asap" ? t.asapHint : t.slotHint(hhmm(+cart.slot), freePct(c, +cart.slot, false));
+    var payBtns = ["paynow", "applepay", "card", "cash"].map(function (k) { return '<button type="button" data-pay="' + k + '" aria-pressed="' + (cart.pay === k) + '">' + t.pays[k] + "</button>"; }).join("");
+    var optHtml = '<label class="opt"><span>' + t.pickTime + '</span><select id="cart-slot">' + opts + '</select></label><p class="hint">' + hint + '</p><div class="opt"><span>' + t.payLbl + '</span><div class="payseg" id="cart-pay">' + payBtns + "</div></div>";
+    // payment panel for the chosen method
+    var pay = "";
+    if (cart.pay === "paynow") {
+      lines.push(t.total + " " + money(total), t.qPick + ": " + slotLabel, t.qPay + ": PayNow");
+      var qtext = lines.join("\n");
+      if (unescape(encodeURIComponent(qtext)).length > 260) qtext = [t.qrHead, cart.no + " " + name, t.qrItems(count), t.total + " " + money(total), t.qPick + ": " + slotLabel, t.qPay + ": PayNow"].join("\n");
+      pay = '<div class="qrbox">' + qrSvg(qtext) + '</div><p class="fine">' + t.pnHint + '</p><button type="button" class="btn-pay" id="pay-go">' + t.pnDone + "</button>";
+    } else if (cart.pay === "applepay") {
+      pay = '<button type="button" class="btn-apple" id="pay-go">' + t.apBtn + '</button><p class="fine">' + t.apHint + "</p>";
+    } else if (cart.pay === "card") {
+      var cd = cart.card, br = cardBrand(cd.num.replace(/\D/g, ""));
+      pay = '<form class="cardform" id="cardform" autocomplete="off" novalidate>' +
+        '<label>' + t.cNum + ' <span class="brandtag" id="c-brand">' + br + '</span><input id="c-num" inputmode="numeric" autocomplete="off" placeholder="1234 5678 9012 3456" value="' + cd.num + '"></label>' +
+        '<div class="row2"><label>' + t.cExp + '<input id="c-exp" inputmode="numeric" autocomplete="off" placeholder="MM/YY" value="' + cd.exp + '"></label><label>' + t.cCvv + '<input id="c-cvv" type="password" inputmode="numeric" autocomplete="off" maxlength="4" placeholder="•••" value="' + cd.cvv + '"></label></div>' +
+        '<label>' + t.cName + '<input id="c-name" autocomplete="off" placeholder="LI YAO" value="' + cd.name.replace(/"/g, "&quot;") + '"></label>' +
+        '<button type="button" class="linkbtn" id="c-test">' + t.cTest + '</button><p class="err" id="c-err"></p>' +
+        '<button type="submit" class="btn-pay" id="pay-go">' + t.cPay(money(total)) + '</button><p class="fine">' + t.cWarn + "</p></form>";
+    } else {
+      pay = '<div class="cashbox"><span class="fine">' + t.orderNo + '</span><span class="big">' + cart.no + '</span><span class="fine">' + t.cashHint + '</span></div><button type="button" class="btn-pay" id="pay-go">' + t.cashBtn + "</button>";
+    }
+    box.innerHTML = "<h4>" + t.cartTitle + "</h4><ul>" + li + '</ul><div class="tot"><span>' + t.total + "</span><span>" + money(total) + "</span></div>" + optHtml + '<div class="paybox">' + pay + '</div><div class="meta"><span>' + t.orderNo + " " + cart.no + '</span><button type="button" class="btn-ghost" id="cart-clear" style="padding:4px 12px;font-size:12px">' + t.clear + "</button></div>";
+    $("cart-clear").onclick = function () { cart.items = {}; renderCart(c, tNow(), true); };
+    $("cart-slot").onchange = function (e) { cart.slot = e.target.value; renderCart(c, tNow(), true); };
+    $("cart-pay").onclick = function (e) { var b2 = e.target.closest("button[data-pay]"); if (!b2) return; cart.pay = b2.dataset.pay; renderCart(c, tNow(), true); };
+    if (cart.pay === "paynow" || cart.pay === "cash") $("pay-go").onclick = finishOrder;
+    else if (cart.pay === "applepay") $("pay-go").onclick = function () { openApplePay(total, slotLabel); };
+    else {
+      var f = $("cardform"), err = $("c-err");
+      function bind(id, key, fmt) { var inp = $(id); inp.addEventListener("input", function () { if (fmt) { inp.value = fmt(inp.value); } cart.card[key] = inp.value; inp.classList.remove("bad"); err.textContent = ""; if (key === "num") $("c-brand").textContent = cardBrand(inp.value.replace(/\D/g, "")); }); }
+      bind("c-num", "num", fmtNum); bind("c-exp", "exp", fmtExp); bind("c-cvv", "cvv", function (v) { return v.replace(/\D/g, "").slice(0, 4); }); bind("c-name", "name", function (v) { return v.toUpperCase(); });
+      $("c-test").onclick = function () { cart.card = { num: "4242 4242 4242 4242", exp: "12/30", cvv: "123", name: "TEST USER" }; renderCart(c, tNow(), true); };
+      f.onsubmit = function (e) {
+        e.preventDefault();
+        var es = cardErrors(), keys = Object.keys(es), map = { num: "c-num", exp: "c-exp", cvv: "c-cvv", name: "c-name" };
+        Object.keys(map).forEach(function (k) { $(map[k]).classList.toggle("bad", !!es[k]); });
+        if (keys.length) { err.textContent = keys.map(function (k) { return t.cErr[k]; }).join(" · "); return; }
+        err.textContent = ""; var btn = $("pay-go"); btn.disabled = true; btn.textContent = t.cBusy;
+        setTimeout(finishOrder, 1100);
+      };
+    }
+  }
+  // ---------- Apple Pay style sheet ----------
+  var ap = { open: false, armed: false, lastClick: 0 };
+  function openApplePay(total, slotLabel) {
+    var t = L();
+    $("ps-cancel").textContent = t.psCancel; $("ps-k-card").textContent = t.psCard; $("ps-k-pick").textContent = t.psPick; $("ps-k-pay").textContent = t.psPay;
+    $("ps-pick").textContent = cn(cur()) + " · " + slotLabel; $("ps-total").textContent = money(total);
+    setPsState("wait");
+    $("paysheet").hidden = false; $("ps-dbl").hidden = false; $("ps-dbl").textContent = t.psDblShort;
+    $("side-btn").classList.add("armed"); ap.open = true; ap.armed = true; ap.lastClick = 0;
+  }
+  function closeApplePay() { $("paysheet").hidden = true; $("ps-dbl").hidden = true; $("side-btn").classList.remove("armed"); ap.open = false; ap.armed = false; }
+  function setPsState(k) {
+    var t = L(), ico = $("ps-ico");
+    ico.className = "ps-ico" + (k === "spin" ? " spin" : k === "ok" ? " ok" : "");
+    ico.innerHTML = k === "ok" ? TICK : k === "spin" ? "" : '<svg viewBox="0 0 28 28"><rect x="11" y="3" width="6" height="22" rx="3" fill="none" stroke="#8e8e93" stroke-width="2"/></svg>';
+    $("ps-msg").textContent = k === "spin" ? t.psWait : k === "ok" ? t.psOk : t.psDbl;
+    $("ps-sub").textContent = k === "wait" ? t.psDblAlt : "";
+  }
+  function apConfirm() {
+    if (!ap.armed) return; ap.armed = false;
+    $("side-btn").classList.remove("armed"); $("ps-dbl").hidden = true;
+    setPsState("spin");
+    setTimeout(function () { setPsState("ok"); setTimeout(function () { closeApplePay(); finishOrder(); }, 800); }, 1000);
+  }
+  $("side-btn").addEventListener("click", function () {
+    var now = performance.now();
+    if (ap.armed && now - ap.lastClick < 550) apConfirm(); else ap.lastClick = now;
+  });
+  $("ps-confirm").addEventListener("dblclick", apConfirm);
+  $("ps-cancel").addEventListener("click", closeApplePay);
+  var cartSeen = false;
+  if (window.IntersectionObserver) new IntersectionObserver(function (en) { cartSeen = en[0].isIntersecting; $("cartbar").classList.toggle("away", cartSeen); }, { root: document.querySelector(".d-body"), threshold: 0 }).observe($("cart"));
+  $("cb-go").addEventListener("click", function () { var b3 = $("cart"); if (b3.scrollIntoView) b3.scrollIntoView({ block: "start", behavior: "smooth" }); });
+  function renderDrawer() {
+    if (!drawer.open) return;
+    var t = L(), c = cur(), m = tNow(), open = isOpen(m), f = open ? headF(c, m, m) : 0, stt = status(Math.round(f), m);
+    $("d-where").textContent = L().school[state.school] + " · " + c.where[state.lang];
+    $("d-title").textContent = cn(c);
+    $("d-free").textContent = open ? Math.round(f) + "% " + t.free : t.st.closed;
+    $("d-status").innerHTML = '<span class="pill ' + stt + '">' + ICON[stt] + " " + t.st[stt] + "</span>";
+    $("d-live").classList.toggle("preview", !state.live);
+    $("d-live-txt").textContent = (state.live ? t.live : t.previewing) + " · " + hhmm(m);
+    $("d-close").setAttribute("aria-label", t.close); $("d-close").textContent = t.back;
+    [["overview", t.tabOverview], ["seat", t.tabSeat], ["menu", t.tabMenu], ["queue", t.tabQueue], ["research", t.tabResearch]].forEach(function (tb) {
+      var b = $("tab-" + tb[0]); b.textContent = tb[1]; b.setAttribute("aria-selected", String(drawer.tab === tb[0]));
+      $("p-" + tb[0]).hidden = drawer.tab !== tb[0];
+    });
+    if (drawer.tab === "seat") {
+      var key = state.school + c.id + state.lang;
+      if (drawer.key !== key) { buildFloor(c); drawer.key = key; }
+      updateFloor(c, m);
+    } else if (drawer.tab === "menu") renderMenu(c, m);
+    else if (drawer.tab === "queue") renderQueuePanel(c, m);
+    else if (drawer.rKey !== state.lang) { $("research").innerHTML = t.research; drawer.rKey = state.lang; }
+  }
+  $("d-close").addEventListener("click", closeDrawer);
+  $("ovl").addEventListener("click", function (e) { if (e.target === $("ovl")) closeDrawer(); });
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape" && drawer.open) closeDrawer(); });
+  ["overview", "seat", "menu", "queue", "research"].forEach(function (k) { $("tab-" + k).addEventListener("click", function () { drawer.tab = k; renderDrawer(); if (k === "overview") sizeCanvases(); }); });
+  $("v-enter").addEventListener("click", function () { drawer.tab = "seat"; renderDrawer(); });
+  $("v-menu").addEventListener("click", function () { drawer.tab = "menu"; renderDrawer(); });
+
+  function renderAll() { renderText(); renderBar(); renderChips(); renderVerdict(); renderCurve(); renderStalls(); renderQuote(); readColors(); renderDrawer(); }
+
+  // ---------- Live tick ----------
+  function track(label, j) {
+    var m = tNow();
+    list().forEach(function (c) {
+      if (!isOpen(m)) return;
+      var f = freePct(c, m, j);
+      if (prevFree[c.id] !== undefined && Math.abs(f - prevFree[c.id]) >= 2) {
+        feed.unshift({ time: label, name: c.name, d: f - prevFree[c.id] });
+        if (feed.length > 40) feed.pop();
+      }
+      prevFree[c.id] = f;
+    });
+  }
+  function tick() {
+    list().forEach(function (c) {
+      var jv = (jitter[c.id] || 0) + (Math.random() - .5) * .016;
+      jitter[c.id] = Math.max(-.05, Math.min(.05, jv * .97));
+    });
+    if (!state.live) return;
+    track(sgNow().label, true);
+    renderAll();
+  }
+
+  // ---------- Wire up ----------
+  $("l-zh").addEventListener("click", function () { state.lang = "zh"; renderAll(); });
+  $("l-en").addEventListener("click", function () { state.lang = "en"; renderAll(); });
+  $("scrub").addEventListener("input", function (e) { state.preview = +e.target.value; state.live = false; state.playing = false; renderAll(); });
+  $("golive").addEventListener("click", function () { state.live = true; state.playing = false; prevFree = {}; feed = []; renderAll(); });
+  $("play").addEventListener("click", function () {
+    if (state.playing) { state.playing = false; renderAll(); return; }
+    if (state.live || state.preview >= CLOSE - 1) state.preview = OPEN;
+    state.live = false; state.playing = true; prevFree = {}; feed = []; renderAll();
+  });
+  $("target").addEventListener("input", function (e) { state.target = +e.target.value; renderCurve(); });
+  if (window.matchMedia) { var mq = matchMedia("(prefers-color-scheme: dark)"); if (mq.addEventListener) mq.addEventListener("change", renderAll); }
+  new MutationObserver(renderAll).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+
+  // Start: English (the 中文 button switches); weekend days start in weekend mode;
+  // if the canteens are closed right now, open on a lunch-time preview so the board is never empty.
+  var n0 = sgNow();
+  if (n0.wd === "Sat" || n0.wd === "Sun") state.day = "wknd";
+  if (!isOpen(n0.min)) { state.live = false; state.preview = 735; }
+  list().forEach(function (c) { jitter[c.id] = 0; prevFree[c.id] = freePct(c, tNow(), true); });
+  readColors(); sizeCanvases(); renderAll();
+  requestAnimationFrame(frame);
+  setInterval(function () { var nw = sgNow(); $("sb-time").textContent = nw.label.slice(0, 5); if (state.live) { $("time").textContent = nw.label; } }, 1000);
+  $("sb-time").textContent = sgNow().label.slice(0, 5);
+  setInterval(tick, 1000);
+})();
+</script></body></html>
